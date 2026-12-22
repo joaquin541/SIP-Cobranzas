@@ -1083,6 +1083,18 @@ function mesesCortos(ms){ return ms.sort().map(m=>MESES[mNum(m)-1]+(m.slice(0,4)
 const cap = s => s.charAt(0).toUpperCase()+s.slice(1);
 const zonaDelDia = d => { const w=d.getDay(); return w===0?0:(w%2===1?1:2); };
 const bucket = n => n>=4?"4":n>=2?"2":"1";
+function caja(m,zona){
+  let v=0, sinF=0, n=0;
+  for(const c of S.clientes.values()){
+    if(zona && c.zona!==zona) continue;
+    for(const [mk,e] of Object.entries(c.pagos||{})){
+      let dated=0;
+      for(const h of (e.h||[])){ dated+=h.v||0; if((h.f||"").slice(0,7)===m){ v+=h.v||0; n++; } }
+      if(mk===m){ const resto=cobrado(estadoMes(c,mk))-dated; if(resto>0){ v+=resto; sinF+=resto; } }
+    }
+  }
+  return {v,sinF,n};
+}
 function cobradoEnFecha(c,f){ let v=0; for(const e of Object.values(c.pagos||{})) for(const h of (e.h||[])) if(h.f===f) v+=h.v||0; return v; }
 function renderHoy(){
   const el=$("#tab-hoy");
@@ -1124,9 +1136,7 @@ function renderHoy(){
       <div class="racts">${wl&&x.d.total?`<a class="ibtn" href="${esc(wl)}" target="_blank" rel="noopener" aria-label="Mandar recordatorio por WhatsApp a ${esc(x.c.nombre)}" title="Recordatorio por WhatsApp">${ico("wa",18)}</a>`:""}${act}</div></div>`;
   }).join("");
   el.innerHTML=`
-  <div class="day"><div><h2>${cap(DIAS[w])} ${now.getDate()} de ${MESES[now.getMonth()]}</h2>
-    <p>${zHoy?`Hoy toca la <b>Vuelta ${zHoy}</b>: ${total} clientes de la Zona ${zHoy}.`:"Hoy no hay vuelta. Mañana toca la Vuelta 1."}</p></div>
-    ${zHoy?`<span class="zbadge">${ico("hoy",16)} Zona ${zHoy} · ${zHoy===1?"lun, mié, vie":"mar, jue, sáb"}</span>`:""}</div>
+  <div class="day"><div><h2>${cap(DIAS[w])} ${now.getDate()} de ${MESES[now.getMonth()]}</h2></div></div>
   <div class="card">
     <div class="day" style="align-items:center"><h2 style="font-size:1.15rem">Ruta de cobro</h2>
       <div class="seg"><button data-rzona="1" aria-pressed="${!rq&&z===1}">Zona 1</button><button data-rzona="2" aria-pressed="${!rq&&z===2}">Zona 2</button><button data-rzona="9" aria-pressed="${!rq&&z===9}">Todas</button></div></div>
@@ -1215,8 +1225,7 @@ function renderPagos(){
   }
   const ex=extrasMes(S.mes);
   el.innerHTML=`
-  <div class="stats">${stat("Cuotas cobradas en "+MESES[mNum(S.mes)-1],$$(tot),lista.length+(lista.length===1?" pago":" pagos"),"main")}
-    ${stat("Trabajos extra",$$(ex.total),ex.n+(ex.n===1?" trabajo":" trabajos"))}${stat("Transferencia",$$(porMedio("Transferencia")))}${stat("Efectivo",$$(porMedio("Efectivo")))}</div>
+  <div class="stats">${stat("Trabajos extra",$$(ex.total),ex.n+(ex.n===1?" trabajo":" trabajos"))}${stat("Transferencia",$$(porMedio("Transferencia")))}${stat("Efectivo",$$(porMedio("Efectivo")))}${stat("Otro medio",$$(porMedio("Otro")))}</div>
   <div class="card"><h2>Registrar pago</h2>
     <div class="seg"><button data-pmodo="cuota" aria-pressed="${S.pModo==="cuota"}">Cuota mensual</button><button data-pmodo="extra" aria-pressed="${S.pModo==="extra"}">Trabajo extra</button></div>
     ${S.pModo==="extra"?extraForm():`<div class="form">
@@ -1271,12 +1280,13 @@ function renderCobranzas(){
     .map(([k,t])=>`<button class="chip" data-f="${k}" aria-pressed="${S.filtro===k}">${t}<span class="n">${cnt(k)}</span></button>`).join("");
   let h="";
   const nAct=all.filter(x=>x.c.estado!=="baja").length;
-  const mov=pagosLista().filter(p=>(p.f||"").slice(0,7)===S.mes);
+  const mov=pagosLista().filter(p=>(p.f||"").slice(0,7)===S.mes), cj=caja(S.mes);
   const exHoy=[...S.extras.values()].reduce((a,x)=>a+(x.pagos||[]).filter(p=>p.f===HOYD).reduce((s,p)=>s+(p.v||0),0),0);
-  const entro=mov.reduce((a,p)=>a+p.v,0)+extrasMes(S.mes).total, entroHoy=mov.filter(p=>p.f===HOYD).reduce((a,p)=>a+p.v,0)+exHoy;
+  const entro=cj.v+extrasMes(S.mes).total, entroHoy=mov.filter(p=>p.f===HOYD).reduce((a,p)=>a+p.v,0)+exHoy;
   const esHoy=S.mes===HOY;
   h+=`<div class="stats">
     ${stat("Entró en "+MESES[mNum(S.mes)-1], $$(entro), "Por fecha de pago"+(esHoy?" · hoy "+$$(entroHoy):""),"main")}
+    ${stat("Cuotas cobradas en "+MESES[mNum(S.mes)-1], $$(cj.v), mov.length+(mov.length===1?" pago":" pagos")+(cj.sinF?" · "+$$(cj.sinF)+" de planillas":""))}
     ${stat("Falta cobrar del mes", $$(r.falta), esHoy?"Se vuelve deuda cuando termina el mes":r.deben+(r.deben===1?" cliente no pagó":" clientes no pagaron"))}
     ${stat("Deuda vencida", $$(deudaTot), conDeuda.length+(conDeuda.length===1?" cliente":" clientes"), deudaTot?"v-bad":"")}
     ${stat("Clientes al día", pct(alDia,nAct)+"%", alDia+" de "+nAct, "v-ok")}
@@ -1505,19 +1515,19 @@ function renderGastos(){
 function renderBalance(){
   const el=$("#tab-rentabilidad");
   if(S.cPrecios && S.loaded){ renderPrecios(el); return; }
-  const r=resumen(S.mes), g=gastosMes(S.mes), ex=extrasMes(S.mes), ing=r.cob+ex.total, gan=ing-g.total;
-  const z={1:resumen(S.mes,1),2:resumen(S.mes,2)};
+  const r=resumen(S.mes), g=gastosMes(S.mes), ex=extrasMes(S.mes), cj=caja(S.mes).v, ing=cj+ex.total, gan=ing-g.total;
+  const z={1:Object.assign(resumen(S.mes,1),{cob:caja(S.mes,1).v}),2:Object.assign(resumen(S.mes,2),{cob:caja(S.mes,2).v})};
   const ez={1:ex.z[1]+ex.z[0]*g.w1, 2:ex.z[2]+ex.z[0]*(1-g.w1)};
   const rowZ=(n,x,gz,e)=>`<tr><td>${n}</td><td>${x.nfact}</td><td>${$$(x.cob)}</td><td>${$$(e)}</td><td>${$$(gz)}</td><td class="${x.cob+e-gz<0?"neg":""}">${$$(x.cob+e-gz)}</td><td>${$$(x.falta)}</td></tr>`;
   el.innerHTML=`
   <div class="stats">${stat("Ganancia de "+MESES[mNum(S.mes)-1],$$(gan),g.total?"cobrado menos gastos":"sin gastos cargados","main")}
-    ${stat("Cobrado",$$(ing),"Cuotas "+$$(r.cob)+(ex.total?" + extras "+$$(ex.total):"")+" · "+pct(r.cob,r.cob+r.falta)+"% de las cuotas")}${stat("Gastos",$$(g.total))}${stat("Sin cobrar",$$(r.falta),r.deben+" clientes","v-bad")}</div>
+    ${stat("Cobrado",$$(ing),"Cuotas "+$$(cj)+(ex.total?" + extras "+$$(ex.total):"")+" · por fecha de cobro")}${stat("Gastos",$$(g.total))}${stat("Sin cobrar",$$(r.falta),r.deben+" clientes","v-bad")}</div>
   <div class="section"><h2>Qué dicen los números</h2><ul class="insights">${insights().map(i=>`<li class="${i[0]}">${i[1]}</li>`).join("")}</ul></div>
   <div class="section"><h2>Por zona</h2><div class="tablewrap"><table>
-    <thead><tr><th>Zona</th><th>Clientes</th><th>Cuotas</th><th>Extras</th><th>Gastos</th><th>Ganancia</th><th>Sin cobrar</th></tr></thead>
+    <thead><tr><th>Zona</th><th>Con cuota</th><th>Cuotas cobradas</th><th>Extras</th><th>Gastos</th><th>Ganancia</th><th>Sin cobrar</th></tr></thead>
     <tbody>${rowZ("Zona 1 · lun/mié/vie",z[1],g.z[1],ez[1])}${rowZ("Zona 2 · mar/jue/sáb",z[2],g.z[2],ez[2])}
-    <tr class="tot"><td>Total</td><td>${r.nfact}</td><td>${$$(r.cob)}</td><td>${$$(ex.total)}</td><td>${$$(g.total)}</td><td class="${gan<0?"neg":""}">${$$(gan)}</td><td>${$$(r.falta)}</td></tr></tbody></table></div></div>
-  <div class="section"><h2>Cobrado por mes</h2><p class="hint">Último año, todas las zonas. La barra resaltada es ${label(S.mes).toLowerCase()}; el contorno muestra lo que se debía cobrar.</p>
+    <tr class="tot"><td>Total</td><td>${r.nfact}</td><td>${$$(cj)}</td><td>${$$(ex.total)}</td><td>${$$(g.total)}</td><td class="${gan<0?"neg":""}">${$$(gan)}</td><td>${$$(r.falta)}</td></tr></tbody></table></div></div>
+  <div class="section"><h2>Cobrado por mes</h2><p class="hint">Último año, todas las zonas, por fecha de cobro. La barra resaltada es ${label(S.mes).toLowerCase()}; el contorno muestra las cuotas de ese mes.</p>
     <div class="chart">${chart()}<div class="legend"><span><i style="background:var(--accent)"></i>Mes elegido</span><span><i style="background:var(--bar-old)"></i>Cobrado</span><span><i style="border:1.5px dashed var(--muted)"></i>Lo que se debía cobrar</span></div></div></div>
   <div class="card"><h2>Precios de temporada</h2><p class="hint">Cargá o actualizá los precios de temporada alta y baja de todos los clientes, uno por uno o con un porcentaje de aumento.</p>
     <div class="btns"><button class="btn ghost" data-goprecios="1">Cargar precios</button></div></div>
@@ -1526,7 +1536,7 @@ function renderBalance(){
 }
 function chart(){
   const end=S.mes; let start=addM(end,-11); if(start<MES0) start=MES0;
-  const ms=range(start,end); const data=ms.map(m=>{const r=resumen(m), e=extrasMes(m).total;return {m,cob:r.cob+e,fact:r.cob+r.falta+e};});
+  const ms=range(start,end); const data=ms.map(m=>{const r=resumen(m), e=extrasMes(m).total;return {m,cob:caja(m).v+e,fact:r.cob+r.falta+e};});
   const W=640,H=250,L=52,R=8,T=12,B=34, max=Math.max(1,...data.map(d=>Math.max(d.cob,d.fact)));
   const step=[1e5,2e5,5e5,1e6,2e6,2.5e6,5e6,1e7].find(s=>max/s<=5)||1e7; const top=Math.ceil(max/step)*step;
   const y=v=>T+(H-T-B)*(1-v/top); const bw=(W-L-R)/ms.length;
@@ -1543,8 +1553,9 @@ function chart(){
 function insights(){
   const out=[]; const m=S.mes, r=resumen(m), prev=addM(m,-1), rp=m>MES0?resumen(prev):null;
   const tasa=pct(r.cob,r.cob+r.falta);
-  if(r.cob+r.falta>0) out.push([tasa>=85?"ok":tasa>=60?"warn":"bad",`En ${label(m).toLowerCase()} se cobró el <b>${tasa}%</b> de lo que correspondía (${esc($$(r.cob))} de ${esc($$(r.cob+r.falta))}).${m===HOY?" El mes está en curso, así que es normal que falte.":""}`]);
-  if(rp && rp.cob>0){ const dv=Math.round((r.cob-rp.cob)/rp.cob*100); out.push(["",`Comparado con ${MESES[mNum(prev)-1]}, lo cobrado ${dv>=0?"subió":"bajó"} un <b>${Math.abs(dv)}%</b> (${esc($$(rp.cob))} → ${esc($$(r.cob))}).`]); }
+  if(r.cob+r.falta>0) out.push([tasa>=85?"ok":tasa>=60?"warn":"bad",`De las cuotas de ${label(m).toLowerCase()} ya se cobró el <b>${tasa}%</b> (${esc($$(r.cob))} de ${esc($$(r.cob+r.falta))}). Lo que entró en el mes por cuotas atrasadas no cuenta acá.${m===HOY?" El mes está en curso, así que es normal que falte.":""}`]);
+  const cjm=caja(m).v, cjp=rp?caja(prev).v:0;
+  if(rp && cjp>0){ const dv=Math.round((cjm-cjp)/cjp*100); out.push(["",`Comparado con ${MESES[mNum(prev)-1]}, lo que entró ${dv>=0?"subió":"bajó"} un <b>${Math.abs(dv)}%</b> (${esc($$(cjp))} → ${esc($$(cjm))}).`]); }
   const ds=[...S.clientes.values()].map(c=>({c,d:deuda(c)})).filter(x=>x.d.total>0).sort((a,b)=>b.d.total-a.d.total);
   const tot=ds.reduce((a,x)=>a+x.d.total,0);
   if(ds.length){ const top=ds.slice(0,3); out.push(["bad",`La deuda acumulada es <b>${esc($$(tot))}</b> entre ${ds.length} clientes. Los que más deben: ${top.map(x=>esc(x.c.nombre)+" ("+esc($$(x.d.total))+")").join(", ")}.`]); }
@@ -1555,7 +1566,7 @@ function insights(){
   const fact=[...S.clientes.values()].map(c=>({c,e:estadoMes(c,m)})).filter(x=>factura(x.e)).sort((a,b)=>(b.e.m||0)-(a.e.m||0));
   const fsum=fact.reduce((a,x)=>a+(x.e.m||0),0);
   if(fact.length>3){ const t=fact[0]; out.push(["",`El cliente más grande del mes es ${esc(t.c.nombre)} con ${esc($$(t.e.m))}: el <b>${pct(t.e.m,fsum)}%</b> de lo facturado. Los 5 más grandes suman el ${pct(fact.slice(0,5).reduce((a,x)=>a+(x.e.m||0),0),fsum)}%.`]); }
-  const g=gastosMes(m), exm=extrasMes(m), ingm=r.cob+exm.total;
+  const g=gastosMes(m), exm=extrasMes(m), ingm=cjm+exm.total;
   if(exm.total) out.push(["ok",`Los trabajos extra sumaron <b>${esc($$(exm.total))}</b> (${exm.n} ${exm.n===1?"trabajo":"trabajos"}): el ${pct(exm.total,ingm)}% de lo cobrado en el mes.`]);
   if(g.total) out.push([ingm-g.total>=0?"ok":"bad",`Los gastos se llevan el <b>${pct(g.total,ingm)}%</b> de lo cobrado. Margen del mes: ${esc($$(ingm-g.total))}.`]);
   else out.push(["",`No hay gastos cargados en ${MESES[mNum(m)-1]}. Anotalos en la pestaña Gastos para ver la rentabilidad real por zona.`]);
