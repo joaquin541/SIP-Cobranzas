@@ -528,6 +528,9 @@ html, body { overscroll-behavior-y: contain; }
 .cr .wa-aviso:disabled { opacity: .6; cursor: default; }
 .cr .wa-aviso .ws { display: none; }
 .cr .hoyok { color: var(--ok); font-weight: 700; }
+.cr .rsearch { position: relative; display: flex; }
+.cr .rsearch svg { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.cr .rsearch .search { padding-left: 44px; flex: 1 1 auto; }
 .cr .tabs button { position: relative; }
 .cr .tbadge { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; background: #00a884; color: #fff; font-size: .7rem; font-weight: 800; }
 @media (max-width: 719px) {
@@ -615,6 +618,7 @@ const IC={
   balance:'<path d="M9 6.5h12M9 12h12M9 17.5h12"/><circle cx="4.5" cy="6.5" r="1.3"/><circle cx="4.5" cy="12" r="1.3"/><circle cx="4.5" cy="17.5" r="1.3"/>',
   rentabilidad:'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
   clientes:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.9.7 3.1 2.5 3.5 5.2"/>',
+  lupa:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l5 5"/>',
   send:'<path d="M4.5 12l15-7.5-5.5 15-2.6-5.9z"/><path d="M11.4 13.6l8-9"/>',
   wa:'<path d="M3.5 20.5l1.3-4A8.3 8.3 0 1 1 8 19.3z"/><path d="M9.2 8.6c-.4 2.9 3.2 6.6 6.2 6.2l.7-1.5-1.8-.9-.9.8c-.9-.4-1.8-1.3-2.2-2.2l.8-.9-.9-1.8z"/>',
   tel:'<path d="M6.6 3.5h2.6l1.5 4-1.9 1.4a10.6 10.6 0 0 0 6.3 6.3l1.4-1.9 4 1.5v2.6a2.2 2.2 0 0 1-2.4 2.2C10.7 19.1 4.9 13.3 4.4 5.9a2.2 2.2 0 0 1 2.2-2.4z"/>',
@@ -629,7 +633,7 @@ const fmtTel = t => { const d=String(t||"").replace(/\D/g,""); if(d.length!==10)
 const ico=(k,s)=>`<svg viewBox="0 0 24 24" width="${s||20}" height="${s||20}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
 const S = {clientes:new Map(), gastos:new Map(), config:{alias:"",vencimiento:10}, mes:HOY, tab:"hoy", rutaZona:0, rutaMedio:"Efectivo", rutaDeben:false, aging:null,
   filtro:"todos", zona:"0", q:"", db:null, ro:false, loaded:false, slow:false, offline:false, open:null, selMes:null, gDel:null,
-  pago:{cli:"",mes:""}, pDel:null, dirty:new Set(), mode:"ficha", cq:"", czona:"0", cBajas:false, cConf:null, extras:new Map(), pModo:"cuota", xEdit:null, xDel:null, msgs:new Map(), waSel:null, waQ:"", user:"", waConf:false, waBusy:false};
+  pago:{cli:"",mes:""}, pDel:null, dirty:new Set(), mode:"ficha", cq:"", czona:"0", cBajas:false, cConf:null, extras:new Map(), pModo:"cuota", xEdit:null, xDel:null, msgs:new Map(), waSel:null, waQ:"", rq:"", user:"", waConf:false, waBusy:false};
 
 /* ---------- utilidades ---------- */
 const $ = s => document.querySelector(s);
@@ -975,16 +979,19 @@ function render(){
 function draw(){
   syncUI();
   if(S.pendingOpen && S.loaded){ const id=S.pendingOpen; S.pendingOpen=null; if(S.clientes.has(id)) setTimeout(()=>openCliente(id)); }
+  // el selector de mes solo existe en Balance y Rentabilidad; en las demás pestañas se trabaja con el mes actual
+  const conMes = S.tab==="balance" || S.tab==="rentabilidad";
+  if(!conMes) S.mes=HOY;
   $("#mLabel").textContent=label(S.mes);
   $("#mPrev").disabled = S.mes<=MES0; $("#mNext").disabled = S.mes>=HOY;
   document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===S.tab)));
   for(const t of TABS) $("#tab-"+t).hidden = t!==S.tab;
-  $(".monthnav").hidden = S.tab==="hoy"||S.tab==="clientes"||S.tab==="whatsapp";
+  $(".monthnav").hidden = !conMes || (S.tab==="rentabilidad"&&S.cPrecios);
   $("#fab").hidden = S.tab==="pagos" || S.tab==="hoy" || S.tab==="whatsapp" || S.ro || S.offline;
   { const nb=[...S.msgs.values()].reduce((a,ms)=>a+ms.filter(m=>m.direccion==="entrante"&&!m.leido).length,0), bd=$("#waTabBadge"); if(bd){ bd.hidden=!nb; bd.textContent=nb>99?"99+":String(nb); bd.setAttribute("aria-label",nb+" mensajes sin leer"); } }
   let b="";
   if(S.ro) b+=`<div class="notice warn">Solo lectura: podés ver los datos, pero no cambiarlos.</div>`;
-  { const fp=faltanPrecios(); if(S.loaded && fp.length && S.tab!=="hoy" && S.tab!=="whatsapp" && !(S.tab==="clientes"&&S.cPrecios)) b+=`<div class="notice warn"><span>Empezó la ${seasonLabel(seasonKey(HOY))}. Faltan los precios nuevos de <b>${fp.length} clientes</b>. Mientras tanto se usa el precio anterior.</span><button data-goprecios="1">Cargar precios</button></div>`; }
+  { const fp=faltanPrecios(); if(S.loaded && fp.length && S.tab!=="hoy" && S.tab!=="whatsapp" && !(S.tab==="rentabilidad"&&S.cPrecios)) b+=`<div class="notice warn"><span>Empezó la ${seasonLabel(seasonKey(HOY))}. Faltan los precios nuevos de <b>${fp.length} clientes</b>. Mientras tanto se usa el precio anterior.</span><button data-goprecios="1">Cargar precios</button></div>`; }
   if(S.offline) b+=`<div class="notice bad">Sin conexión con la base: no se pueden mostrar ni guardar los datos en esta vista.</div>`;
   else if(S.slow) b+=`<div class="notice warn">La base todavía no responde. Los datos pueden no estar al día.</div>`;
   $("#banners").innerHTML=b;
@@ -1076,6 +1083,18 @@ function mesesCortos(ms){ return ms.sort().map(m=>MESES[mNum(m)-1]+(m.slice(0,4)
 const cap = s => s.charAt(0).toUpperCase()+s.slice(1);
 const zonaDelDia = d => { const w=d.getDay(); return w===0?0:(w%2===1?1:2); };
 const bucket = n => n>=4?"4":n>=2?"2":"1";
+function caja(m,zona){
+  let v=0, sinF=0, n=0;
+  for(const c of S.clientes.values()){
+    if(zona && c.zona!==zona) continue;
+    for(const [mk,e] of Object.entries(c.pagos||{})){
+      let dated=0;
+      for(const h of (e.h||[])){ dated+=h.v||0; if((h.f||"").slice(0,7)===m){ v+=h.v||0; n++; } }
+      if(mk===m){ const resto=cobrado(estadoMes(c,mk))-dated; if(resto>0){ v+=resto; sinF+=resto; } }
+    }
+  }
+  return {v,sinF,n};
+}
 function cobradoEnFecha(c,f){ let v=0; for(const e of Object.values(c.pagos||{})) for(const h of (e.h||[])) if(h.f===f) v+=h.v||0; return v; }
 function renderHoy(){
   const el=$("#tab-hoy");
@@ -1085,17 +1104,13 @@ function renderHoy(){
   const conDeuda=all.map(([id,c])=>({id,c,d:deuda(c)})).filter(x=>x.d.total>0);
   const deudaTot=conDeuda.reduce((a,x)=>a+x.d.total,0);
   const alDia=act.filter(([,c])=>deuda(c).total===0).length;
-  const mov=pagosLista().filter(p=>(p.f||"").slice(0,7)===HOY);
-  const exHoy=[...S.extras.values()].reduce((a,x)=>a+(x.pagos||[]).filter(p=>p.f===HOYD).reduce((s,p)=>s+(p.v||0),0),0);
-  const cobMes=mov.reduce((a,p)=>a+p.v,0)+extrasMes(HOY).total, cobHoy=mov.filter(p=>p.f===HOYD).reduce((a,p)=>a+p.v,0)+exHoy;
-  const faltaMes=act.reduce((a,[,c])=>a+debe(estadoMes(c,HOY)),0);
-  let ruta=act.filter(([,c])=>c.zona===z).map(([id,c])=>{
+  const rq=norm(S.rq);
+  let ruta=act.filter(([,c])=>rq ? norm(c.nombre).includes(rq) : (z===9||c.zona===z)).map(([id,c])=>{
     const d=deuda(c), cur=estadoMes(c,HOY); let mes=null, monto=0;
     if(d.meses.length){ mes=d.meses[0]; monto=debe(estadoMes(c,mes)); } else if(debe(cur)>0){ mes=HOY; monto=debe(cur); }
     return {id,c,d,mes,monto,hoy:cobradoEnFecha(c,HOYD),sinPrecio:!precio(c,HOY)};
   }).sort((a,b)=>a.c.nombre.localeCompare(b.c.nombre,"es"));
-  const total=ruta.length, cobrados=ruta.filter(x=>x.hoy>0).length, deben=ruta.filter(x=>x.d.total>0);
-  if(S.rutaDeben) ruta=ruta.filter(x=>x.d.total>0||x.hoy>0);
+  const total=act.filter(([,c])=>c.zona===zHoy).length;
   const fp=faltanPrecios(), viejos=conDeuda.filter(x=>x.d.meses.length>=4), bajas=conDeuda.filter(x=>x.c.estado==="baja");
   const xs=[...S.extras.values()].filter(x=>xSaldo(x)>0), sinTel=act.filter(([,c])=>!c.tel).length;
   const al=[];
@@ -1121,26 +1136,13 @@ function renderHoy(){
       <div class="racts">${wl&&x.d.total?`<a class="ibtn" href="${esc(wl)}" target="_blank" rel="noopener" aria-label="Mandar recordatorio por WhatsApp a ${esc(x.c.nombre)}" title="Recordatorio por WhatsApp">${ico("wa",18)}</a>`:""}${act}</div></div>`;
   }).join("");
   el.innerHTML=`
-  <div class="day"><div><h2>${cap(DIAS[w])} ${now.getDate()} de ${MESES[now.getMonth()]}</h2>
-    <p>${zHoy?`Hoy toca la <b>Vuelta ${zHoy}</b>: ${total} clientes de la Zona ${zHoy}.`:"Hoy no hay vuelta. Mañana toca la Vuelta 1."}</p></div>
-    ${zHoy?`<span class="zbadge">${ico("hoy",16)} Zona ${zHoy} · ${zHoy===1?"lun, mié, vie":"mar, jue, sáb"}</span>`:""}</div>
-  <div class="stats">
-    ${stat("Entró en "+MESES[mNum(HOY)-1],$$(cobMes),"Por fecha de pago · hoy "+$$(cobHoy),"main")}
-    ${stat("Falta cobrar del mes",$$(faltaMes),"Se vuelve deuda cuando termina el mes")}
-    ${stat("Deuda vencida",$$(deudaTot),conDeuda.length+" clientes","v-bad")}
-    ${stat("Clientes al día",pct(alDia,act.length)+"%",alDia+" de "+act.length)}
-  </div>
+  <div class="day"><div><h2>${cap(DIAS[w])} ${now.getDate()} de ${MESES[now.getMonth()]}</h2></div></div>
   <div class="card">
     <div class="day" style="align-items:center"><h2 style="font-size:1.15rem">Ruta de cobro</h2>
-      <div class="seg"><button data-rzona="1" aria-pressed="${z===1}">Zona 1</button><button data-rzona="2" aria-pressed="${z===2}">Zona 2</button></div></div>
-    <div class="progress" role="img" aria-label="${cobrados} de ${total} clientes cobrados hoy"><i style="width:${pct(cobrados,total)}%"></i></div>
-    <p class="hint">${cobrados} de ${total} cobrados hoy · ${deben.length} con deuda por ${$$(deben.reduce((a,x)=>a+x.d.total,0))}</p>
-    <div class="toolbar">
-      <div class="seg" aria-label="Medio de cobro"><button data-rmedio="Efectivo" aria-pressed="${S.rutaMedio==="Efectivo"}">Efectivo</button><button data-rmedio="Transferencia" aria-pressed="${S.rutaMedio==="Transferencia"}">Transferencia</button></div>
-      <button class="chip" data-rdeben="1" aria-pressed="${S.rutaDeben}">Solo los que deben</button>
-    </div>
-    ${rows?`<div class="route">${rows}</div>`:`<div class="empty">${S.rutaDeben?"Nadie de esta zona tiene deuda.":"No hay clientes activos en esta zona."}</div>`}
-    <p class="hint">“Cobrar” anota el mes más viejo que debe, con fecha de hoy y el medio elegido arriba. Después el botón pasa solo al mes siguiente, hasta que el cliente queda al día. Si te equivocaste, tocá “Deshacer”. Para otro monto, tocá el nombre del cliente.</p>
+      <div class="seg"><button data-rzona="1" aria-pressed="${!rq&&z===1}">Zona 1</button><button data-rzona="2" aria-pressed="${!rq&&z===2}">Zona 2</button><button data-rzona="9" aria-pressed="${!rq&&z===9}">Todas</button></div></div>
+    <div class="rsearch">${ico("lupa",19)}<input class="search" id="rq" type="search" placeholder="Buscar cliente" value="${esc(S.rq)}" aria-label="Buscar cliente" autocomplete="off"></div>
+    ${rows?`<div class="route">${rows}</div>`:`<div class="empty">${rq?"No hay clientes con ese nombre.":"No hay clientes activos en esta zona."}</div>`}
+    <p class="hint">${rq?"Buscando en todas las zonas. ":""}“Cobrar” anota el mes más viejo que debe, con fecha de hoy. Después el botón pasa solo al mes siguiente, hasta que el cliente queda al día. Si te equivocaste, tocá “Deshacer”. Para otro monto, tocá el nombre del cliente.</p>
   </div>
   ${al.length?`<div class="section"><h2>Para atender</h2><div class="alerts">${al.map(a=>`<button class="${a[0]}" ${a[3]}><span class="dot"></span><span><b>${a[1]}</b><span class="sub">${a[2]}</span></span>${ico("chev",18)}</button>`).join("")}</div></div>`:""}${avisosCard()}`;
 }
@@ -1223,8 +1225,7 @@ function renderPagos(){
   }
   const ex=extrasMes(S.mes);
   el.innerHTML=`
-  <div class="stats">${stat("Cuotas cobradas en "+MESES[mNum(S.mes)-1],$$(tot),lista.length+(lista.length===1?" pago":" pagos"),"main")}
-    ${stat("Trabajos extra",$$(ex.total),ex.n+(ex.n===1?" trabajo":" trabajos"))}${stat("Transferencia",$$(porMedio("Transferencia")))}${stat("Efectivo",$$(porMedio("Efectivo")))}</div>
+  <div class="stats">${stat("Trabajos extra",$$(ex.total),ex.n+(ex.n===1?" trabajo":" trabajos"))}${stat("Transferencia",$$(porMedio("Transferencia")))}${stat("Efectivo",$$(porMedio("Efectivo")))}${stat("Otro medio",$$(porMedio("Otro")))}</div>
   <div class="card"><h2>Registrar pago</h2>
     <div class="seg"><button data-pmodo="cuota" aria-pressed="${S.pModo==="cuota"}">Cuota mensual</button><button data-pmodo="extra" aria-pressed="${S.pModo==="extra"}">Trabajo extra</button></div>
     ${S.pModo==="extra"?extraForm():`<div class="form">
@@ -1278,11 +1279,17 @@ function renderCobranzas(){
   const chips=[["todos","Todos"],["deben","Deben"],["aldia","Al día"],["bajas","Bajas"]]
     .map(([k,t])=>`<button class="chip" data-f="${k}" aria-pressed="${S.filtro===k}">${t}<span class="n">${cnt(k)}</span></button>`).join("");
   let h="";
+  const nAct=all.filter(x=>x.c.estado!=="baja").length;
+  const mov=pagosLista().filter(p=>(p.f||"").slice(0,7)===S.mes), cj=caja(S.mes);
+  const exHoy=[...S.extras.values()].reduce((a,x)=>a+(x.pagos||[]).filter(p=>p.f===HOYD).reduce((s,p)=>s+(p.v||0),0),0);
+  const entro=cj.v+extrasMes(S.mes).total, entroHoy=mov.filter(p=>p.f===HOYD).reduce((a,p)=>a+p.v,0)+exHoy;
+  const esHoy=S.mes===HOY;
   h+=`<div class="stats">
-    ${stat("Cobrado en "+MESES[mNum(S.mes)-1], $$(r.cob), r.pag+(r.pag===1?" cliente pagó":" clientes pagaron"),"main")}
-    ${stat("Falta cobrar", $$(r.falta), r.deben+" clientes sin pagar este mes","v-bad")}
-    ${stat("Deuda total", $$(deudaTot), conDeuda.length+" clientes deben")}
-    ${stat("Al día", String(alDia), "clientes activos sin deuda")}
+    ${stat("Entró en "+MESES[mNum(S.mes)-1], $$(entro), "Por fecha de pago"+(esHoy?" · hoy "+$$(entroHoy):""),"main")}
+    ${stat("Cuotas cobradas en "+MESES[mNum(S.mes)-1], $$(cj.v), mov.length+(mov.length===1?" pago":" pagos")+(cj.sinF?" · "+$$(cj.sinF)+" de planillas":""))}
+    ${stat("Falta cobrar del mes", $$(r.falta), esHoy?"Se vuelve deuda cuando termina el mes":r.deben+(r.deben===1?" cliente no pagó":" clientes no pagaron"))}
+    ${stat("Deuda vencida", $$(deudaTot), conDeuda.length+(conDeuda.length===1?" cliente":" clientes"), deudaTot?"v-bad":"")}
+    ${stat("Clientes al día", pct(alDia,nAct)+"%", alDia+" de "+nAct, "v-ok")}
   </div>`;
   if(deudaTot>0){ const B={"1":{n:0,v:0},"2":{n:0,v:0},"4":{n:0,v:0}}; conDeuda.forEach(x=>{ const k=bucket(x.d.meses.length); B[k].n++; B[k].v+=x.d.total; });
     const L={"1":"Debe 1 mes","2":"Debe 2 a 3 meses","4":"Debe 4 meses o más"};
@@ -1431,7 +1438,6 @@ function renderPrecios(el){
 }
 function renderClientes(){
   const el=$("#tab-clientes");
-  if(S.cPrecios && S.loaded){ renderPrecios(el); return; }
   if(!S.loaded && !S.offline){ el.innerHTML=`<div class="list"><div class="empty">Cargando clientes…</div></div>`; return; }
   const all=[...S.clientes.entries()].sort((a,b)=>a[1].nombre.localeCompare(b[1].nombre,"es"));
   const act=all.filter(([,c])=>c.estado!=="baja"), bajas=all.filter(([,c])=>c.estado==="baja");
@@ -1457,14 +1463,14 @@ function renderClientes(){
   }
   el.innerHTML=`
   <div class="stats">${stat("Clientes activos",String(act.length),"Zona 1: "+act.filter(([,c])=>c.zona==1).length+" · Zona 2: "+act.filter(([,c])=>c.zona==2).length,"main")}
-    ${stat("Con teléfono",act.filter(([,c])=>c.tel).length+" de "+act.length,"Para los recordatorios de WhatsApp")}${stat("Dados de baja",String(bajas.length))}</div>
+    ${stat("Dados de baja",String(bajas.length))}</div>
   ${S.cBajas?"":`<div class="card"><div class="day" style="align-items:center"><h2 style="font-size:1.15rem">Datos para completar</h2><span class="hint">Tocá uno para ver a quién le falta</span></div>
     <div class="meters">${[["tel","Teléfono"],["precio","Precio "+(KS.startsWith("TA")?"temporada alta":"temporada baja")],["ubi","Ubicación de la pileta"]].map(([k,t])=>{ const f=act.filter(([,c])=>falta(c,k)).length, ok=act.length-f;
       return `<button class="meter${f?"":" full"}" data-cfalta="${k}" aria-pressed="${fl===k}"><span class="mt"><b>${t}</b><span>${ok} de ${act.length}</span></span><span class="bar"><i style="width:${pct(ok,act.length)}%"></i></span><span class="sub">${f?(f===1?"Falta 1 cliente":"Faltan "+f+" clientes"):"Completo"}</span></button>`; }).join("")}</div>
     ${fl?`<p class="hint">Mostrando solo los que no tienen ${fl==="tel"?"teléfono":fl==="precio"?"el precio nuevo":"ubicación"}. Tocá de nuevo para ver todos.</p>`:""}</div>`}
   <div class="toolbar"><input class="search" id="cq" type="search" placeholder="Buscar por nombre o dirección" value="${esc(S.cq)}" aria-label="Buscar cliente">
     <select class="zsel" id="czsel" aria-label="Zona"><option value="0">Todas las zonas</option><option value="1"${S.czona==="1"?" selected":""}>Zona 1 · lun/mié/vie</option><option value="2"${S.czona==="2"?" selected":""}>Zona 2 · mar/jue/sáb</option></select>
-    <button class="btn ghost" data-goprecios="1">Precios de temporada</button><button class="btn" data-new="1">+ Nuevo cliente</button></div>
+    <button class="btn" data-new="1">+ Nuevo cliente</button></div>
   <div class="chips"><button class="chip" data-cb="0" aria-pressed="${!S.cBajas}">Activos<span class="n">${act.length}</span></button><button class="chip" data-cb="1" aria-pressed="${S.cBajas}">Dados de baja<span class="n">${bajas.length}</span></button></div>
   <div class="card">${rows.length?`<div class="gl">${lista}</div>`:`<div class="empty">${q?"Ningún cliente coincide con la búsqueda.":S.cBajas?"No hay clientes dados de baja.":"Todavía no hay clientes. Agregá el primero con “+ Nuevo cliente”."}</div>`}</div>
   <p class="hint">${S.cBajas?"Un cliente dado de baja conserva sus pagos viejos en Balance y Rentabilidad. “Eliminar para siempre” borra también todo su historial.":"El tachito da de baja al cliente: deja de figurar en las listas y no genera deuda nueva, pero sus pagos anteriores se conservan."}</p>`;
@@ -1508,26 +1514,29 @@ function renderGastos(){
 /* ---------- Rentabilidad ---------- */
 function renderBalance(){
   const el=$("#tab-rentabilidad");
-  const r=resumen(S.mes), g=gastosMes(S.mes), ex=extrasMes(S.mes), ing=r.cob+ex.total, gan=ing-g.total;
-  const z={1:resumen(S.mes,1),2:resumen(S.mes,2)};
+  if(S.cPrecios && S.loaded){ renderPrecios(el); return; }
+  const r=resumen(S.mes), g=gastosMes(S.mes), ex=extrasMes(S.mes), cj=caja(S.mes).v, ing=cj+ex.total, gan=ing-g.total;
+  const z={1:Object.assign(resumen(S.mes,1),{cob:caja(S.mes,1).v}),2:Object.assign(resumen(S.mes,2),{cob:caja(S.mes,2).v})};
   const ez={1:ex.z[1]+ex.z[0]*g.w1, 2:ex.z[2]+ex.z[0]*(1-g.w1)};
   const rowZ=(n,x,gz,e)=>`<tr><td>${n}</td><td>${x.nfact}</td><td>${$$(x.cob)}</td><td>${$$(e)}</td><td>${$$(gz)}</td><td class="${x.cob+e-gz<0?"neg":""}">${$$(x.cob+e-gz)}</td><td>${$$(x.falta)}</td></tr>`;
   el.innerHTML=`
   <div class="stats">${stat("Ganancia de "+MESES[mNum(S.mes)-1],$$(gan),g.total?"cobrado menos gastos":"sin gastos cargados","main")}
-    ${stat("Cobrado",$$(ing),"Cuotas "+$$(r.cob)+(ex.total?" + extras "+$$(ex.total):"")+" · "+pct(r.cob,r.cob+r.falta)+"% de las cuotas")}${stat("Gastos",$$(g.total))}${stat("Sin cobrar",$$(r.falta),r.deben+" clientes","v-bad")}</div>
+    ${stat("Cobrado",$$(ing),"Cuotas "+$$(cj)+(ex.total?" + extras "+$$(ex.total):"")+" · por fecha de cobro")}${stat("Gastos",$$(g.total))}${stat("Sin cobrar",$$(r.falta),r.deben+" clientes","v-bad")}</div>
   <div class="section"><h2>Qué dicen los números</h2><ul class="insights">${insights().map(i=>`<li class="${i[0]}">${i[1]}</li>`).join("")}</ul></div>
   <div class="section"><h2>Por zona</h2><div class="tablewrap"><table>
-    <thead><tr><th>Zona</th><th>Clientes</th><th>Cuotas</th><th>Extras</th><th>Gastos</th><th>Ganancia</th><th>Sin cobrar</th></tr></thead>
+    <thead><tr><th>Zona</th><th>Con cuota</th><th>Cuotas cobradas</th><th>Extras</th><th>Gastos</th><th>Ganancia</th><th>Sin cobrar</th></tr></thead>
     <tbody>${rowZ("Zona 1 · lun/mié/vie",z[1],g.z[1],ez[1])}${rowZ("Zona 2 · mar/jue/sáb",z[2],g.z[2],ez[2])}
-    <tr class="tot"><td>Total</td><td>${r.nfact}</td><td>${$$(r.cob)}</td><td>${$$(ex.total)}</td><td>${$$(g.total)}</td><td class="${gan<0?"neg":""}">${$$(gan)}</td><td>${$$(r.falta)}</td></tr></tbody></table></div></div>
-  <div class="section"><h2>Cobrado por mes</h2><p class="hint">Último año, todas las zonas. La barra resaltada es ${label(S.mes).toLowerCase()}; el contorno muestra lo que se debía cobrar.</p>
+    <tr class="tot"><td>Total</td><td>${r.nfact}</td><td>${$$(cj)}</td><td>${$$(ex.total)}</td><td>${$$(g.total)}</td><td class="${gan<0?"neg":""}">${$$(gan)}</td><td>${$$(r.falta)}</td></tr></tbody></table></div></div>
+  <div class="section"><h2>Cobrado por mes</h2><p class="hint">Último año, todas las zonas, por fecha de cobro. La barra resaltada es ${label(S.mes).toLowerCase()}; el contorno muestra las cuotas de ese mes.</p>
     <div class="chart">${chart()}<div class="legend"><span><i style="background:var(--accent)"></i>Mes elegido</span><span><i style="background:var(--bar-old)"></i>Cobrado</span><span><i style="border:1.5px dashed var(--muted)"></i>Lo que se debía cobrar</span></div></div></div>
+  <div class="card"><h2>Precios de temporada</h2><p class="hint">Cargá o actualizá los precios de temporada alta y baja de todos los clientes, uno por uno o con un porcentaje de aumento.</p>
+    <div class="btns"><button class="btn ghost" data-goprecios="1">Cargar precios</button></div></div>
   <div class="card"><h2>Para el contador</h2><p class="hint">Planillas que se abren en Excel o Google Sheets.</p>
     <div class="btns"><button class="btn ghost" data-exp="mov">${ico("down",18)} Movimientos de ${MESES[mNum(S.mes)-1]}</button><button class="btn ghost" data-exp="cli">${ico("down",18)} Clientes y deudas</button></div></div>`;
 }
 function chart(){
   const end=S.mes; let start=addM(end,-11); if(start<MES0) start=MES0;
-  const ms=range(start,end); const data=ms.map(m=>{const r=resumen(m), e=extrasMes(m).total;return {m,cob:r.cob+e,fact:r.cob+r.falta+e};});
+  const ms=range(start,end); const data=ms.map(m=>{const r=resumen(m), e=extrasMes(m).total;return {m,cob:caja(m).v+e,fact:r.cob+r.falta+e};});
   const W=640,H=250,L=52,R=8,T=12,B=34, max=Math.max(1,...data.map(d=>Math.max(d.cob,d.fact)));
   const step=[1e5,2e5,5e5,1e6,2e6,2.5e6,5e6,1e7].find(s=>max/s<=5)||1e7; const top=Math.ceil(max/step)*step;
   const y=v=>T+(H-T-B)*(1-v/top); const bw=(W-L-R)/ms.length;
@@ -1544,8 +1553,9 @@ function chart(){
 function insights(){
   const out=[]; const m=S.mes, r=resumen(m), prev=addM(m,-1), rp=m>MES0?resumen(prev):null;
   const tasa=pct(r.cob,r.cob+r.falta);
-  if(r.cob+r.falta>0) out.push([tasa>=85?"ok":tasa>=60?"warn":"bad",`En ${label(m).toLowerCase()} se cobró el <b>${tasa}%</b> de lo que correspondía (${esc($$(r.cob))} de ${esc($$(r.cob+r.falta))}).${m===HOY?" El mes está en curso, así que es normal que falte.":""}`]);
-  if(rp && rp.cob>0){ const dv=Math.round((r.cob-rp.cob)/rp.cob*100); out.push(["",`Comparado con ${MESES[mNum(prev)-1]}, lo cobrado ${dv>=0?"subió":"bajó"} un <b>${Math.abs(dv)}%</b> (${esc($$(rp.cob))} → ${esc($$(r.cob))}).`]); }
+  if(r.cob+r.falta>0) out.push([tasa>=85?"ok":tasa>=60?"warn":"bad",`De las cuotas de ${label(m).toLowerCase()} ya se cobró el <b>${tasa}%</b> (${esc($$(r.cob))} de ${esc($$(r.cob+r.falta))}). Lo que entró en el mes por cuotas atrasadas no cuenta acá.${m===HOY?" El mes está en curso, así que es normal que falte.":""}`]);
+  const cjm=caja(m).v, cjp=rp?caja(prev).v:0;
+  if(rp && cjp>0){ const dv=Math.round((cjm-cjp)/cjp*100); out.push(["",`Comparado con ${MESES[mNum(prev)-1]}, lo que entró ${dv>=0?"subió":"bajó"} un <b>${Math.abs(dv)}%</b> (${esc($$(cjp))} → ${esc($$(cjm))}).`]); }
   const ds=[...S.clientes.values()].map(c=>({c,d:deuda(c)})).filter(x=>x.d.total>0).sort((a,b)=>b.d.total-a.d.total);
   const tot=ds.reduce((a,x)=>a+x.d.total,0);
   if(ds.length){ const top=ds.slice(0,3); out.push(["bad",`La deuda acumulada es <b>${esc($$(tot))}</b> entre ${ds.length} clientes. Los que más deben: ${top.map(x=>esc(x.c.nombre)+" ("+esc($$(x.d.total))+")").join(", ")}.`]); }
@@ -1556,7 +1566,7 @@ function insights(){
   const fact=[...S.clientes.values()].map(c=>({c,e:estadoMes(c,m)})).filter(x=>factura(x.e)).sort((a,b)=>(b.e.m||0)-(a.e.m||0));
   const fsum=fact.reduce((a,x)=>a+(x.e.m||0),0);
   if(fact.length>3){ const t=fact[0]; out.push(["",`El cliente más grande del mes es ${esc(t.c.nombre)} con ${esc($$(t.e.m))}: el <b>${pct(t.e.m,fsum)}%</b> de lo facturado. Los 5 más grandes suman el ${pct(fact.slice(0,5).reduce((a,x)=>a+(x.e.m||0),0),fsum)}%.`]); }
-  const g=gastosMes(m), exm=extrasMes(m), ingm=r.cob+exm.total;
+  const g=gastosMes(m), exm=extrasMes(m), ingm=cjm+exm.total;
   if(exm.total) out.push(["ok",`Los trabajos extra sumaron <b>${esc($$(exm.total))}</b> (${exm.n} ${exm.n===1?"trabajo":"trabajos"}): el ${pct(exm.total,ingm)}% de lo cobrado en el mes.`]);
   if(g.total) out.push([ingm-g.total>=0?"ok":"bad",`Los gastos se llevan el <b>${pct(g.total,ingm)}%</b> de lo cobrado. Margen del mes: ${esc($$(ingm-g.total))}.`]);
   else out.push(["",`No hay gastos cargados en ${MESES[mNum(m)-1]}. Anotalos en la pestaña Gastos para ver la rentabilidad real por zona.`]);
@@ -1595,7 +1605,7 @@ document.addEventListener("click",async ev=>{
   if(t.dataset.f){ S.filtro=t.dataset.f; S.aging=null; render(); return; }
   if(t.dataset.nav){ go(t.dataset.nav,{aging:t.dataset.aging||null, filtro:t.dataset.filtro||"todos", cFalta:t.dataset.falta||null, cBajas:t.dataset.falta?false:S.cBajas}); return; }
   if(t.dataset.aging){ S.aging = S.aging===t.dataset.aging ? null : t.dataset.aging; if(S.aging) S.filtro="todos"; render(); return; }
-  if(t.dataset.rzona){ S.rutaZona=Number(t.dataset.rzona); render(); return; }
+  if(t.dataset.rzona){ S.rutaZona=Number(t.dataset.rzona); S.rq=""; render(); return; }
   if(t.dataset.rmedio){ S.rutaMedio=t.dataset.rmedio; render(); return; }
   if(t.dataset.rdeben){ S.rutaDeben=!S.rutaDeben; render(); return; }
   if(t.dataset.exp){ if(t.dataset.exp==="mov") exportMovimientos(S.mes); else exportClientes(); return; }
@@ -1604,15 +1614,15 @@ document.addEventListener("click",async ev=>{
     if(res){ toast(`${c0.nombre}: cobrado ${$$(v)} de ${MESES[mNum(m)-1]}`, async()=>{ if(await borrarPago(id,res.pid)) toast("Cobro deshecho"); }); } else t.disabled=false; return; }
   if(t.dataset.go){ document.getElementById(t.dataset.go).scrollIntoView({behavior:"smooth"}); setTimeout(()=>$("#cAlias")&&$("#cAlias").focus(),300); return; }
   if(t.dataset.cli){ openCliente(t.dataset.cli); return; }
-  if(t.dataset.goprecios){ go("clientes"); S.cPrecios=true; S.prTipo=null; render(); return; }
+  if(t.dataset.goprecios){ go("rentabilidad"); S.cPrecios=true; S.prTipo=null; render(); return; }
   if(t.dataset.prclose){ S.cPrecios=false; [...S.dirty].filter(i=>i.startsWith("pr")).forEach(i=>S.dirty.delete(i)); render(); return; }
   if(t.dataset.prtipo){ S.prTipo=t.dataset.prtipo; [...S.dirty].filter(i=>i.startsWith("pr")).forEach(i=>S.dirty.delete(i)); render(); return; }
   if(t.dataset.prpct){ const pc=Number($("#prPct").value); if(!(pc>0)){ toast("Poné un porcentaje"); return; } let n=0;
-    document.querySelectorAll('#tab-clientes input[id^="pr-"]').forEach(inp=>{ const a=Number(inp.dataset.antes)||0; if(inp.value===""&&a>0){ inp.value=round5(a*(1+pc/100)); S.dirty.add(inp.id); n++; } });
+    document.querySelectorAll('#tab-rentabilidad input[id^="pr-"]').forEach(inp=>{ const a=Number(inp.dataset.antes)||0; if(inp.value===""&&a>0){ inp.value=round5(a*(1+pc/100)); S.dirty.add(inp.id); n++; } });
     toast(n?`Completé ${n} precios con +${pc}%`:"No había casilleros vacíos con precio anterior"); return; }
   if(t.dataset.prsave){
     const tipo=S.prTipo||seasonKey(HOY).slice(0,2), k=nextOfType(tipo); const cambios=[];
-    document.querySelectorAll('#tab-clientes input[id^="pr-"]').forEach(inp=>{ if(inp.value==="") return; const v=Math.max(0,Number(inp.value)||0); const id=inp.id.slice(3), c0=S.clientes.get(id); if(!c0) return; if(c0.precios&&c0.precios[k]===v) return; const n=structuredClone(c0); setPrecio(n,tipo,v); cambios.push([id,n]); });
+    document.querySelectorAll('#tab-rentabilidad input[id^="pr-"]').forEach(inp=>{ if(inp.value==="") return; const v=Math.max(0,Number(inp.value)||0); const id=inp.id.slice(3), c0=S.clientes.get(id); if(!c0) return; if(c0.precios&&c0.precios[k]===v) return; const n=structuredClone(c0); setPrecio(n,tipo,v); cambios.push([id,n]); });
     if(!cambios.length){ toast("No hay precios nuevos para guardar"); return; }
     t.disabled=true; let ok=0; for(const [id,n] of cambios){ S.clientes.set(id,n); if(await write("clientes/"+id,n)) ok++; }
     S.cPrecios=false; [...S.dirty].filter(i=>i.startsWith("pr")).forEach(i=>S.dirty.delete(i)); render();
@@ -1704,6 +1714,7 @@ document.addEventListener("input",e=>{
   if(id==="q"){ S.q=e.target.value; render(); return; }
   if(id==="cq"){ S.cq=e.target.value; render(); return; }
   if(id==="waQ"){ S.waQ=e.target.value; render(); return; }
+  if(id==="rq"){ S.rq=e.target.value; render(); return; }
   if(id==="waRep2"){ const ta=e.target; ta.style.height="auto"; ta.style.height=Math.min(130,ta.scrollHeight)+"px"; }
   if(id==="pBusca"){ S.pago.q=e.target.value; S.pago.hi=0; render(); return; }
   if(id!=="pCli"&&id!=="pMes"&&id!=="zsel") S.dirty.add(id);
