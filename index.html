@@ -1092,10 +1092,6 @@ function renderHoy(){
   const conDeuda=all.map(([id,c])=>({id,c,d:deuda(c)})).filter(x=>x.d.total>0);
   const deudaTot=conDeuda.reduce((a,x)=>a+x.d.total,0);
   const alDia=act.filter(([,c])=>deuda(c).total===0).length;
-  const mov=pagosLista().filter(p=>(p.f||"").slice(0,7)===HOY);
-  const exHoy=[...S.extras.values()].reduce((a,x)=>a+(x.pagos||[]).filter(p=>p.f===HOYD).reduce((s,p)=>s+(p.v||0),0),0);
-  const cobMes=mov.reduce((a,p)=>a+p.v,0)+extrasMes(HOY).total, cobHoy=mov.filter(p=>p.f===HOYD).reduce((a,p)=>a+p.v,0)+exHoy;
-  const faltaMes=act.reduce((a,[,c])=>a+debe(estadoMes(c,HOY)),0);
   const rq=norm(S.rq);
   let ruta=act.filter(([,c])=>rq ? norm(c.nombre).includes(rq) : (z===9||c.zona===z)).map(([id,c])=>{
     const d=deuda(c), cur=estadoMes(c,HOY); let mes=null, monto=0;
@@ -1131,12 +1127,6 @@ function renderHoy(){
   <div class="day"><div><h2>${cap(DIAS[w])} ${now.getDate()} de ${MESES[now.getMonth()]}</h2>
     <p>${zHoy?`Hoy toca la <b>Vuelta ${zHoy}</b>: ${total} clientes de la Zona ${zHoy}.`:"Hoy no hay vuelta. Mañana toca la Vuelta 1."}</p></div>
     ${zHoy?`<span class="zbadge">${ico("hoy",16)} Zona ${zHoy} · ${zHoy===1?"lun, mié, vie":"mar, jue, sáb"}</span>`:""}</div>
-  <div class="stats">
-    ${stat("Entró en "+MESES[mNum(HOY)-1],$$(cobMes),"Por fecha de pago · hoy "+$$(cobHoy),"main")}
-    ${stat("Falta cobrar del mes",$$(faltaMes),"Se vuelve deuda cuando termina el mes")}
-    ${stat("Deuda vencida",$$(deudaTot),conDeuda.length+" clientes","v-bad")}
-    ${stat("Clientes al día",pct(alDia,act.length)+"%",alDia+" de "+act.length)}
-  </div>
   <div class="card">
     <div class="day" style="align-items:center"><h2 style="font-size:1.15rem">Ruta de cobro</h2>
       <div class="seg"><button data-rzona="1" aria-pressed="${!rq&&z===1}">Zona 1</button><button data-rzona="2" aria-pressed="${!rq&&z===2}">Zona 2</button><button data-rzona="9" aria-pressed="${!rq&&z===9}">Todas</button></div></div>
@@ -1280,11 +1270,16 @@ function renderCobranzas(){
   const chips=[["todos","Todos"],["deben","Deben"],["aldia","Al día"],["bajas","Bajas"]]
     .map(([k,t])=>`<button class="chip" data-f="${k}" aria-pressed="${S.filtro===k}">${t}<span class="n">${cnt(k)}</span></button>`).join("");
   let h="";
+  const nAct=all.filter(x=>x.c.estado!=="baja").length;
+  const mov=pagosLista().filter(p=>(p.f||"").slice(0,7)===S.mes);
+  const exHoy=[...S.extras.values()].reduce((a,x)=>a+(x.pagos||[]).filter(p=>p.f===HOYD).reduce((s,p)=>s+(p.v||0),0),0);
+  const entro=mov.reduce((a,p)=>a+p.v,0)+extrasMes(S.mes).total, entroHoy=mov.filter(p=>p.f===HOYD).reduce((a,p)=>a+p.v,0)+exHoy;
+  const esHoy=S.mes===HOY;
   h+=`<div class="stats">
-    ${stat("Cobrado en "+MESES[mNum(S.mes)-1], $$(r.cob), r.pag+(r.pag===1?" cliente pagó":" clientes pagaron"),"main")}
-    ${stat("Falta cobrar", $$(r.falta), r.deben+" clientes sin pagar este mes","v-bad")}
-    ${stat("Deuda total", $$(deudaTot), conDeuda.length+" clientes deben", deudaTot?"v-bad":"")}
-    ${stat("Al día", String(alDia), "clientes activos sin deuda", "v-ok")}
+    ${stat("Entró en "+MESES[mNum(S.mes)-1], $$(entro), "Por fecha de pago"+(esHoy?" · hoy "+$$(entroHoy):""),"main")}
+    ${stat("Falta cobrar del mes", $$(r.falta), esHoy?"Se vuelve deuda cuando termina el mes":r.deben+(r.deben===1?" cliente no pagó":" clientes no pagaron"))}
+    ${stat("Deuda vencida", $$(deudaTot), conDeuda.length+(conDeuda.length===1?" cliente":" clientes"), deudaTot?"v-bad":"")}
+    ${stat("Clientes al día", pct(alDia,nAct)+"%", alDia+" de "+nAct, "v-ok")}
   </div>`;
   if(deudaTot>0){ const B={"1":{n:0,v:0},"2":{n:0,v:0},"4":{n:0,v:0}}; conDeuda.forEach(x=>{ const k=bucket(x.d.meses.length); B[k].n++; B[k].v+=x.d.total; });
     const L={"1":"Debe 1 mes","2":"Debe 2 a 3 meses","4":"Debe 4 meses o más"};
