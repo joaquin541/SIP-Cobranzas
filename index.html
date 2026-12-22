@@ -979,11 +979,14 @@ function render(){
 function draw(){
   syncUI();
   if(S.pendingOpen && S.loaded){ const id=S.pendingOpen; S.pendingOpen=null; if(S.clientes.has(id)) setTimeout(()=>openCliente(id)); }
+  // el selector de mes solo existe en Balance y Rentabilidad; en las demás pestañas se trabaja con el mes actual
+  const conMes = S.tab==="balance" || S.tab==="rentabilidad";
+  if(!conMes) S.mes=HOY;
   $("#mLabel").textContent=label(S.mes);
   $("#mPrev").disabled = S.mes<=MES0; $("#mNext").disabled = S.mes>=HOY;
   document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===S.tab)));
   for(const t of TABS) $("#tab-"+t).hidden = t!==S.tab;
-  $(".monthnav").hidden = S.tab==="hoy"||S.tab==="clientes"||S.tab==="whatsapp"||(S.tab==="rentabilidad"&&S.cPrecios);
+  $(".monthnav").hidden = !conMes || (S.tab==="rentabilidad"&&S.cPrecios);
   $("#fab").hidden = S.tab==="pagos" || S.tab==="hoy" || S.tab==="whatsapp" || S.ro || S.offline;
   { const nb=[...S.msgs.values()].reduce((a,ms)=>a+ms.filter(m=>m.direccion==="entrante"&&!m.leido).length,0), bd=$("#waTabBadge"); if(bd){ bd.hidden=!nb; bd.textContent=nb>99?"99+":String(nb); bd.setAttribute("aria-label",nb+" mensajes sin leer"); } }
   let b="";
