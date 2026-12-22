@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>Cobranzas Rincón</title>
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>Cobranzas Rincón</title><link rel="icon" type="image/png" href="favicon.png"><link rel="apple-touch-icon" href="favicon.png">
 <meta name="description" content="Registro de cobranzas, pagos, gastos y rentabilidad del negocio de limpieza de piletas.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -75,7 +75,7 @@ html, body { background: #ecf1f4; }
 .cr .top .wrap { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; }
 .cr .toprow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .cr .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.cr .brand .mark { flex: none; display: block; }
+.cr .brand .mark { flex: none; display: block; border-radius: 10px; }
 .cr .brand h1 { font-size: 1.3rem; font-weight: 800; line-height: 1.15; color: var(--head-ink); white-space: nowrap; }
 .cr .brand small { display: block; color: var(--head-muted); font-size: .85rem; }
 .cr .topacts { display: flex; align-items: center; gap: 8px; }
@@ -303,7 +303,7 @@ html, body { background: #ecf1f4; }
   .cr .topacts { margin-left: auto; }
   .cr .brand small { display: none; }
   .cr .brand h1 { font-size: 1.1rem; }
-  .cr .brand .mark { width: 30px; height: 30px; }
+  .cr .brand .mark { width: 38px; height: 38px; }
   .cr .monthnav span { min-width: 104px; font-size: .95rem; }
   .cr .monthnav button { width: 36px; height: 36px; }
   .cr .exit { width: 40px; height: 40px; }
@@ -451,7 +451,7 @@ html, body { background: #ecf1f4; }
 <div class="cr locked">
 <div class="login" id="login" hidden>
   <form class="lbox" id="loginForm" novalidate>
-    <div class="lhead"><svg viewBox="0 0 32 32" width="40" height="40" aria-hidden="true"><rect width="32" height="32" rx="8" style="fill:var(--head)"/><path d="M5 14c2.7 0 2.7-2.4 5.4-2.4s2.7 2.4 5.4 2.4 2.7-2.4 5.4-2.4 2.7 2.4 5.4 2.4" style="fill:none;stroke:var(--head-accent);stroke-width:2.6;stroke-linecap:round"/><path d="M5 20.5c2.7 0 2.7-2.4 5.4-2.4s2.7 2.4 5.4 2.4 2.7-2.4 5.4-2.4 2.7 2.4 5.4 2.4" style="fill:none;stroke:var(--head-accent);stroke-width:2.6;stroke-linecap:round;opacity:.45"/></svg><div><h1>Cobranzas Rincón</h1><p>Ingresá con tu mail y tu contraseña.</p></div></div>
+    <div class="lhead"><img src="logo.png" width="56" height="56" alt="SIP" style="flex:none;border-radius:12px"><div><h1>Cobranzas Rincón</h1><p>Ingresá con tu mail y tu contraseña.</p></div></div>
     <div class="perfiles" id="perfiles"></div>
     <div class="field"><label for="lEmail">Mail</label><input id="lEmail" type="email" autocomplete="username" inputmode="email" placeholder="nombre@gmail.com" required></div>
     <div class="field"><label for="lPass">Contraseña</label><input id="lPass" type="password" autocomplete="current-password" required></div>
@@ -463,7 +463,7 @@ html, body { background: #ecf1f4; }
 <div class="top">
   <div class="wrap">
     <div class="toprow">
-      <div class="brand"><svg class="mark" viewBox="0 0 32 32" width="34" height="34" aria-hidden="true"><rect width="32" height="32" rx="8" style="fill:var(--head-accent)"/><path d="M5 14c2.7 0 2.7-2.4 5.4-2.4s2.7 2.4 5.4 2.4 2.7-2.4 5.4-2.4 2.7 2.4 5.4 2.4" style="fill:none;stroke:var(--head);stroke-width:2.6;stroke-linecap:round"/><path d="M5 20.5c2.7 0 2.7-2.4 5.4-2.4s2.7 2.4 5.4 2.4 2.7-2.4 5.4-2.4 2.7 2.4 5.4 2.4" style="fill:none;stroke:var(--head);stroke-width:2.6;stroke-linecap:round;opacity:.45"/></svg><div><h1>Cobranzas Rincón</h1><small>Mantenimiento de piletas en Santa Fe</small></div></div>
+      <div class="brand"><img class="mark" src="logo.png" width="44" height="44" alt="SIP"><div><h1>Cobranzas Rincón</h1><small>Mantenimiento de piletas en Santa Fe</small></div></div>
       <div class="topacts">
         <span class="sync busy" id="sync" role="status" title="Cargando…"><i></i><span>Cargando…</span></span>
         <div class="monthnav"><button id="mPrev" aria-label="Mes anterior">‹</button><span id="mLabel">—</span><button id="mNext" aria-label="Mes siguiente">›</button></div>

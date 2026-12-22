@@ -9,6 +9,7 @@ Para entrar hay que iniciar sesión con mail y contraseña. Solo los administrad
 | Archivo | Para qué sirve |
 | --- | --- |
 | `index.html` | La página completa |
+| `logo.png`, `favicon.png` | Logo de la página e icono de la pestaña |
 | `config.js` | Dirección y clave pública del proyecto de Supabase |
 | `supabase/schema.sql` | Tablas, administradores y permisos |
 | `supabase/functions/whatsapp` | Manda avisos de pago y respuestas por WhatsApp |
@@ -32,7 +33,7 @@ Para sumar otro administrador: crear su cuenta en Authentication y agregar su ma
 
 ### 2. Hostinger
 
-Publicar el repositorio tal cual (es una página estática: `index.html` y `config.js`). Cada vez que se sube un cambio a GitHub, Hostinger lo actualiza.
+Publicar el repositorio tal cual (es una página estática: `index.html`, `config.js` y las imágenes). Cada vez que se sube un cambio a GitHub, Hostinger lo actualiza.
 
 ### 3. WhatsApp (API oficial de Meta)
 
