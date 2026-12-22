@@ -425,6 +425,13 @@ html, body { background: #ecf1f4; }
 .cr .perfil .em { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cr .perfil .forget { flex: none; background: none; border: 0; color: var(--muted); font-size: 1.35rem; line-height: 1; width: 38px; height: 38px; border-radius: 8px; cursor: pointer; }
 .cr .perfil .forget:hover { background: var(--line); color: var(--ink); }
+.cr .rbtn { border: 2px solid var(--head-line); background: transparent; color: var(--head-ink); border-radius: 999px; width: 40px; height: 40px; display: grid; place-items: center; cursor: pointer; padding: 0; }
+.cr .rbtn:hover { background: var(--head-line); }
+.cr .rbtn:focus-visible { outline: 3px solid var(--head-accent); }
+.cr .rbtn[aria-busy="true"] svg { animation: crspin .9s linear infinite; }
+.cr .rbtn:disabled { cursor: default; opacity: .8; }
+@keyframes crspin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .cr .rbtn[aria-busy="true"] svg { animation: none; } }
 .cr .uwrap { position: relative; }
 .cr .ubtn { border: 2px solid var(--head-line); background: transparent; border-radius: 999px; padding: 0; width: 40px; height: 40px; display: grid; place-items: center; cursor: pointer; }
 .cr .ubtn .av { width: 34px; height: 34px; font-size: .8rem; }
@@ -457,6 +464,89 @@ html, body { background: #ecf1f4; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
+<style>
+/* Pestaña WhatsApp: mismo lenguaje visual que WhatsApp Web */
+.cr { --w-bg:#efeae2; --w-dots:rgba(17,27,33,.05); --w-out:#d9fdd3; --w-in:#ffffff; --w-panel:#f0f2f5; --w-green:#00a884; --w-sub:#667781; --w-line:#e9edef; --w-sel:#f0f2f5; --w-tick:#53bdeb; --w-text:#111b21; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cr { --w-bg:#0b141a; --w-dots:rgba(233,237,239,.035); --w-out:#005c4b; --w-in:#202c33; --w-panel:#202c33; --w-sub:#8696a0; --w-line:#2a3942; --w-sel:#2a3942; --w-text:#e9edef; } }
+:root[data-theme="dark"] .cr { --w-bg:#0b141a; --w-dots:rgba(233,237,239,.035); --w-out:#005c4b; --w-in:#202c33; --w-panel:#202c33; --w-sub:#8696a0; --w-line:#2a3942; --w-sel:#2a3942; --w-text:#e9edef; }
+.cr .wa-app { display: grid; grid-template-columns: minmax(270px, 350px) minmax(0, 1fr); height: max(480px, calc(100dvh - 250px)); border: 1px solid var(--w-line); border-radius: var(--r); overflow: hidden; background: var(--surface); color: var(--w-text); }
+.cr .wa-side { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-right: 1px solid var(--w-line); background: var(--surface); }
+.cr .wa-shead { padding: 14px 16px 4px; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.cr .wa-shead b { font-size: 1.25rem; }
+.cr .wa-sub { font-size: .8rem; color: var(--w-sub); }
+.cr .wa-search { padding: 8px 12px 10px; }
+.cr .wa-search input { width: 100%; box-sizing: border-box; border: 0; background: var(--w-panel); color: var(--w-text); border-radius: 10px; padding: 9px 14px; font: inherit; font-size: .95rem; min-height: 40px; }
+.cr .wa-search input:focus-visible { outline: 2px solid var(--w-green); }
+.cr .wa-list { overflow-y: auto; flex: 1; min-height: 0; }
+.cr .wa-item { display: flex; width: 100%; align-items: center; gap: 12px; padding: 10px 14px; border: 0; border-bottom: 1px solid var(--w-line); background: none; text-align: left; font: inherit; color: var(--w-text); cursor: pointer; min-width: 0; }
+.cr .wa-item:hover, .cr .wa-item.on { background: var(--w-sel); }
+.cr .wa-item:focus-visible { outline: 2px solid var(--w-green); outline-offset: -2px; }
+.cr .wa-item .av, .cr .wa-chead .av { width: 46px; height: 46px; flex: none; font-size: .95rem; }
+.cr .wa-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.cr .wa-top, .cr .wa-bot { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.cr .wa-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.cr .wa-time { flex: none; font-size: .75rem; color: var(--w-sub); }
+.cr .wa-time.new { color: var(--w-green); font-weight: 700; }
+.cr .wa-prev { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--w-sub); font-size: .9rem; }
+.cr .wa-badge { flex: none; background: var(--w-green); color: #fff; border-radius: 999px; min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; font-size: .75rem; font-weight: 700; display: grid; place-items: center; }
+.cr .wa-sep { padding: 14px 16px 6px; font-size: .78rem; font-weight: 700; color: var(--w-green); text-transform: uppercase; letter-spacing: .05em; }
+.cr .wa-empty { padding: 24px 18px; color: var(--w-sub); font-size: .95rem; }
+.cr .wa-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; background-color: var(--w-bg); background-image: radial-gradient(var(--w-dots) 1.2px, transparent 1.3px); background-size: 20px 20px; }
+.cr .wa-none { align-items: center; justify-content: center; background: var(--w-panel); }
+.cr .wa-hello { display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--w-sub); text-align: center; padding: 24px; max-width: 340px; }
+.cr .wa-hello svg { color: var(--w-green); }
+.cr .wa-hello b { color: var(--w-text); font-size: 1.15rem; }
+.cr .wa-chead { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: var(--w-panel); border-bottom: 1px solid var(--w-line); }
+.cr .wa-chead .av { width: 40px; height: 40px; }
+.cr .wa-cinfo { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.cr .wa-cinfo b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cr .wa-cinfo span { font-size: .82rem; color: var(--w-sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cr .wa-ficha { flex: none; border: 1.5px solid var(--w-line); background: var(--surface); color: var(--w-text); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; min-height: 36px; }
+.cr .wa-back { display: none; flex: none; width: 36px; height: 36px; border: 0; background: none; color: var(--w-text); font-size: 1.9rem; line-height: 1; cursor: pointer; border-radius: 999px; }
+.cr .wa-body { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 7%; display: flex; flex-direction: column; gap: 3px; }
+.cr .wa-day { align-self: center; margin: 10px 0 6px; }
+.cr .wa-day span { display: inline-block; background: var(--w-in); color: var(--w-sub); font-size: .76rem; padding: 5px 12px; border-radius: 8px; box-shadow: 0 1px .5px rgba(11,20,26,.13); }
+.cr .wa-msg { max-width: min(75%, 540px); padding: 6px 9px 7px; border-radius: 8px; box-shadow: 0 1px .5px rgba(11,20,26,.13); display: flex; flex-direction: column; font-size: .95rem; color: var(--w-text); }
+.cr .wa-msg.in { align-self: flex-start; background: var(--w-in); border-top-left-radius: 0; }
+.cr .wa-msg.out { align-self: flex-end; background: var(--w-out); border-top-right-radius: 0; }
+.cr .wa-msg.fail { box-shadow: inset 0 0 0 1.5px var(--bad); }
+.cr .wa-tag { font-size: .72rem; font-weight: 700; color: var(--w-green); margin-bottom: 2px; }
+.cr .wa-txt { white-space: pre-wrap; overflow-wrap: anywhere; }
+.cr .wa-meta { align-self: flex-end; display: flex; align-items: center; gap: 4px; margin-top: 2px; font-size: .7rem; color: var(--w-sub); }
+.cr .wa-err { font-size: .75rem; color: var(--bad); margin-top: 2px; }
+.cr .tk { font-size: .78rem; letter-spacing: -3px; padding-right: 3px; color: var(--w-sub); }
+.cr .tk.read { color: var(--w-tick); }
+.cr .tk.bad { color: var(--bad); letter-spacing: 0; font-weight: 800; padding: 0; }
+.cr .wa-foot { background: var(--w-panel); padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--w-line); }
+.cr .wa-note { font-size: .82rem; color: var(--w-sub); background: var(--surface); border-radius: 8px; padding: 6px 10px; }
+.cr .wa-compose { display: flex; align-items: flex-end; gap: 8px; }
+.cr .wa-compose textarea { flex: 1; min-width: 0; resize: none; border: 0; border-radius: 10px; padding: 11px 14px; font: inherit; font-size: .95rem; background: var(--surface); color: var(--w-text); min-height: 44px; max-height: 130px; box-sizing: border-box; }
+.cr .wa-compose textarea:focus-visible { outline: 2px solid var(--w-green); }
+.cr .wa-compose textarea:disabled { opacity: .6; }
+.cr .wa-send { flex: none; width: 44px; height: 44px; border-radius: 999px; border: 0; background: var(--w-green); color: #fff; display: grid; place-items: center; cursor: pointer; }
+.cr .wa-send:disabled { opacity: .4; cursor: default; }
+.cr .wa-aviso { flex: none; border: 1.5px solid var(--w-green); color: var(--w-green); background: var(--surface); border-radius: 999px; padding: 0 14px; min-height: 44px; font: inherit; font-size: .88rem; font-weight: 700; cursor: pointer; }
+.cr .wa-aviso:disabled { opacity: .6; cursor: default; }
+.cr .wa-aviso .ws { display: none; }
+.cr .hoyok { color: var(--ok); font-weight: 700; }
+.cr .tabs button { position: relative; }
+.cr .tbadge { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; background: #00a884; color: #fff; font-size: .7rem; font-weight: 800; }
+@media (max-width: 719px) {
+  .cr .wa-app { grid-template-columns: minmax(0, 1fr); height: max(420px, calc(100dvh - 215px)); }
+  .cr .wa-app .wa-main { display: none; }
+  .cr .wa-app.has-sel .wa-side { display: none; }
+  .cr .wa-app.has-sel .wa-main { display: flex; }
+  .cr .wa-back { display: grid; place-items: center; }
+  .cr .wa-body { padding: 12px 10px; }
+  .cr .wa-msg { max-width: 85%; }
+  .cr .wa-chead { gap: 8px; padding: 8px 10px; }
+  .cr .tbadge { position: absolute; top: 3px; left: calc(50% + 4px); }
+  .cr .wa-aviso { padding: 0 12px; }
+  .cr .wa-aviso .wl { display: none; }
+  .cr .wa-aviso .ws { display: inline; }
+  .cr .tabs button { font-size: .68rem; padding-left: 0; padding-right: 0; }
+}
+</style>
 </head><body>
 <div class="cr locked">
 <div class="login" id="login" hidden>
@@ -477,6 +567,7 @@ html, body { background: #ecf1f4; }
       <div class="topacts">
         <span class="sync busy" id="sync" role="status" title="Cargando…"><i></i><span>Cargando…</span></span>
         <div class="monthnav"><button id="mPrev" aria-label="Mes anterior">‹</button><span id="mLabel">—</span><button id="mNext" aria-label="Mes siguiente">›</button></div>
+        <button class="rbtn" id="rbtn" type="button" title="Actualizar datos" aria-label="Actualizar datos"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 3.5V8h4.5"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20.5V16h-4.5"/></svg></button>
         <div class="uwrap"><button class="ubtn" id="ubtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="umenu" title="Perfil"></button>
           <div class="umenu" id="umenu" role="menu" hidden><div class="who">Ingresaste como<b id="uwho"></b></div>
             <button type="button" role="menuitem" data-salir="cambiar">Cambiar de perfil</button>
@@ -495,6 +586,7 @@ html, body { background: #ecf1f4; }
   <section id="tab-balance" class="section" hidden></section>
   <section id="tab-rentabilidad" class="section" hidden></section>
   <section id="tab-clientes" class="section" hidden></section>
+  <section id="tab-whatsapp" class="section" hidden></section>
 </div></main>
 <dialog id="dlg"><div class="sheet" id="sheet"></div></dialog>
 <button class="fab" id="fab" hidden></button>
@@ -514,7 +606,7 @@ const now = new Date();
 const HOY = now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
 const HOYD = now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");
 const MEDIOS = ["Transferencia","Efectivo","Otro"];
-const TABDEF = [["hoy","Hoy","Hoy"],["pagos","Pagos","Pagos"],["gastos","Gastos","Gastos"],["balance","Balance","Balance"],["rentabilidad","Rentabilidad","Rentab."],["clientes","Clientes","Clientes"]];
+const TABDEF = [["hoy","Hoy","Hoy"],["pagos","Pagos","Pagos"],["gastos","Gastos","Gastos"],["balance","Balance","Balance"],["rentabilidad","Rentabilidad","Rentab."],["clientes","Clientes","Clientes"],["whatsapp","WhatsApp","WhatsApp"]];
 const TABS = TABDEF.map(t=>t[0]);
 const DIAS = ["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
 const IC={
@@ -524,6 +616,7 @@ const IC={
   balance:'<path d="M9 6.5h12M9 12h12M9 17.5h12"/><circle cx="4.5" cy="6.5" r="1.3"/><circle cx="4.5" cy="12" r="1.3"/><circle cx="4.5" cy="17.5" r="1.3"/>',
   rentabilidad:'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
   clientes:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.9.7 3.1 2.5 3.5 5.2"/>',
+  send:'<path d="M4.5 12l15-7.5-5.5 15-2.6-5.9z"/><path d="M11.4 13.6l8-9"/>',
   wa:'<path d="M3.5 20.5l1.3-4A8.3 8.3 0 1 1 8 19.3z"/><path d="M9.2 8.6c-.4 2.9 3.2 6.6 6.2 6.2l.7-1.5-1.8-.9-.9.8c-.9-.4-1.8-1.3-2.2-2.2l.8-.9-.9-1.8z"/>',
   tel:'<path d="M6.6 3.5h2.6l1.5 4-1.9 1.4a10.6 10.6 0 0 0 6.3 6.3l1.4-1.9 4 1.5v2.6a2.2 2.2 0 0 1-2.4 2.2C10.7 19.1 4.9 13.3 4.4 5.9a2.2 2.2 0 0 1 2.2-2.4z"/>',
   pin:'<path d="M12 21s-6.5-5.7-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 15.3 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.4"/>',
@@ -537,7 +630,7 @@ const fmtTel = t => { const d=String(t||"").replace(/\D/g,""); if(d.length!==10)
 const ico=(k,s)=>`<svg viewBox="0 0 24 24" width="${s||20}" height="${s||20}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
 const S = {clientes:new Map(), gastos:new Map(), config:{alias:"",vencimiento:10}, mes:HOY, tab:"hoy", rutaZona:0, rutaMedio:"Efectivo", rutaDeben:false, aging:null,
   filtro:"todos", zona:"0", q:"", db:null, ro:false, loaded:false, slow:false, offline:false, open:null, selMes:null, gDel:null,
-  pago:{cli:"",mes:""}, pDel:null, dirty:new Set(), mode:"ficha", cq:"", czona:"0", cBajas:false, cConf:null, extras:new Map(), pModo:"cuota", xEdit:null, xDel:null, msgs:new Map(), user:"", waConf:false, waBusy:false};
+  pago:{cli:"",mes:""}, pDel:null, dirty:new Set(), mode:"ficha", cq:"", czona:"0", cBajas:false, cConf:null, extras:new Map(), pModo:"cuota", xEdit:null, xDel:null, msgs:new Map(), waSel:null, waQ:"", user:"", waConf:false, waBusy:false};
 
 /* ---------- utilidades ---------- */
 const $ = s => document.querySelector(s);
@@ -639,7 +732,10 @@ function makeDb(sb){
     return c;
   }
   const split = path => { const i=path.indexOf("/"); return [path.slice(0,i), path.slice(i+1)]; };
-  return {
+  async function refresh(){
+    for(const [col,c] of cols){ const rows=await fetchAll(col); c.map=new Map(rows.map(r=>[r.id,r.data])); c.loaded=true; emit(c); }
+  }
+  return { refresh,
     collection(name){ return { onSnapshot(cb,err){ const c=getCol(name); c.subs.push({cb,err}); if(c.loaded) cb(snap(c.map)); return ()=>{}; } }; },
     doc(path){ const [col,id]=split(path); return {
       async set(data){ const {error}=await sb.from("documentos").upsert({coleccion:col,id,data,updated_at:new Date().toISOString()}); if(error) throw sbErr(error); const c=cols.get(col); if(c) c.map.set(id,data); },
@@ -692,7 +788,19 @@ function addMsg(m){ const k=m.cliente_id||("tel:"+m.telefono); let a=S.msgs.get(
 async function cargarMensajes(){
   const {data,error}=await SB.from("mensajes").select("*").order("fecha",{ascending:false}).limit(3000);
   if(!error&&data){ S.msgs=new Map(); data.reverse().forEach(addMsg); render(); }
-  SB.channel("mensajes").on("postgres_changes",{event:"*",schema:"public",table:"mensajes"},p=>{ if(p.new&&p.new.id!=null){ addMsg(p.new); if(S.open===p.new.cliente_id&&$("#dlg").open&&p.new.direccion==="entrante"&&!p.new.leido) marcarLeidos(S.open); render(); } }).subscribe();
+  SB.channel("mensajes").on("postgres_changes",{event:"*",schema:"public",table:"mensajes"},p=>{ if(p.new&&p.new.id!=null){ addMsg(p.new); const k=waKey(p.new); if(p.new.direccion==="entrante"&&!p.new.leido&&((S.open===k&&$("#dlg").open)||(S.tab==="whatsapp"&&S.waSel===k&&!document.hidden))) marcarLeidos(k); render(); } }).subscribe();
+}
+async function traerMensajes(){
+  const {data,error}=await SB.from("mensajes").select("*").order("fecha",{ascending:false}).limit(3000);
+  if(error) throw sbErr(error);
+  S.msgs=new Map(); data.reverse().forEach(addMsg);
+}
+async function recargar(){
+  const b=$("#rbtn"); if(!SBDB||b.disabled) return;
+  b.disabled=true; b.setAttribute("aria-busy","true"); S.saving=(S.saving||0)+1; syncUI();
+  try{ await SBDB.refresh(); await traerMensajes(); S.offline=false; S.saveErr=false; toast("Datos actualizados"); }
+  catch(e){ toast("No se pudo actualizar. Revisá la conexión y probá de nuevo."); }
+  finally{ S.saving=Math.max(0,(S.saving||1)-1); b.disabled=false; b.removeAttribute("aria-busy"); render(); }
 }
 const sinLeer = id => (S.msgs.get(id)||[]).filter(m=>m.direccion==="entrante"&&!m.leido);
 async function marcarLeidos(id){ const ms=sinLeer(id); if(!ms.length) return; ms.forEach(m=>m.leido=true); try{ await SB.from("mensajes").update({leido:true}).in("id",ms.map(m=>m.id)); }catch(e){} }
@@ -717,6 +825,75 @@ function avisosCard(){
     <p>${n?`${n} ${n>1?"clientes deben y tienen":"cliente debe y tiene"} teléfono cargado.`:"No hay clientes con deuda y teléfono para avisar."} El aviso sale con el nombre, los meses que debe y el monto.</p>
     ${n?(S.waConf?`<div class="waconf"><button class="btn wa" id="waTodosOk"${S.waBusy?" disabled":""}>${S.waBusy?"Mandando…":`Confirmar: mandar ${n} avisos`}</button><button class="btn ghost" id="waTodosNo"${S.waBusy?" disabled":""}>Cancelar</button></div>`:`<div class="btns"><button class="btn wa" id="waTodos">${ico("wa",18)} Mandar avisos ahora</button></div>`):""}
     <p class="hint">Si programaste el envío mensual en Supabase, los avisos salen solos el día 11 de cada mes. Las respuestas aparecen en la ficha de cada cliente.</p></div></div>`;
+}
+
+/* ---------- WhatsApp: bandeja de conversaciones ---------- */
+const waKey = m => m.cliente_id || ("tel:"+m.telefono);
+const waHora = f => { const d=new Date(f); return isNaN(d) ? "" : d.toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"}); };
+function waDia(f){
+  const d=new Date(f); if(isNaN(d)) return "";
+  const h=new Date(), a=new Date(h.getFullYear(),h.getMonth(),h.getDate()), b=new Date(d.getFullYear(),d.getMonth(),d.getDate());
+  const n=Math.round((a-b)/864e5);
+  if(n===0) return "Hoy"; if(n===1) return "Ayer";
+  if(n>1&&n<7){ const s=DIAS[d.getDay()]; return s[0].toUpperCase()+s.slice(1); }
+  return d.toLocaleDateString("es-AR",{day:"2-digit",month:"2-digit",year:"numeric"});
+}
+const waCuando = f => { const l=waDia(f); return l==="Hoy" ? waHora(f) : l; };
+function waTick(m){
+  if(m.direccion!=="saliente") return "";
+  if(m.estado==="fallido") return `<span class="tk bad" title="No se envió">!</span>`;
+  const dos=m.estado==="entregado"||m.estado==="leido";
+  return `<span class="tk${m.estado==="leido"?" read":""}" title="${esc(WEST[m.estado]||"Enviado")}">${dos?"✓✓":"✓"}</span>`;
+}
+function waConvs(){
+  const out=[];
+  for(const [k,ms] of S.msgs){ if(!ms.length) continue;
+    const last=ms[ms.length-1], c=k.startsWith("tel:")?null:S.clientes.get(k);
+    out.push({k,c,nombre:c?c.nombre:"+"+String(last.telefono||k.slice(4)),last,unread:ms.filter(m=>m.direccion==="entrante"&&!m.leido).length}); }
+  return out.sort((a,b)=>String(b.last.fecha).localeCompare(String(a.last.fecha)));
+}
+function renderWhatsApp(){
+  const el=$("#tab-whatsapp");
+  if(!S.loaded && !S.offline){ el.innerHTML=`<div class="list"><div class="empty">Cargando conversaciones…</div></div>`; return; }
+  const q=norm(S.waQ), sel=S.waSel;
+  const convs=waConvs().filter(x=>!q||norm(x.nombre).includes(q));
+  let otros=[];
+  if(q){ const ya=new Set(convs.map(x=>x.k)); otros=[...S.clientes.entries()].filter(([id,c])=>!ya.has(id)&&c.estado==="activo"&&norm(c.nombre).includes(q)).sort((a,b)=>a[1].nombre.localeCompare(b[1].nombre,"es")).slice(0,20); }
+  const item=x=>`<button class="wa-item${x.k===sel?" on":""}" data-wasel="${esc(x.k)}">${av(x.nombre)}<span class="wa-mid"><span class="wa-top"><span class="wa-name">${esc(x.nombre)}</span><span class="wa-time${x.unread?" new":""}">${esc(waCuando(x.last.fecha))}</span></span><span class="wa-bot"><span class="wa-prev">${waTick(x.last)} ${esc(String(x.last.texto||"Mensaje").replace(/\s+/g," ").slice(0,100))}</span>${x.unread?`<span class="wa-badge" aria-label="${x.unread} sin leer">${x.unread}</span>`:""}</span></span></button>`;
+  const lista=`<div class="wa-side">
+    <div class="wa-shead"><b>Chats</b><span class="wa-sub">${convs.length?convs.length+(convs.length===1?" conversación":" conversaciones"):""}</span></div>
+    <div class="wa-search"><input id="waQ" type="search" placeholder="Buscar un cliente" value="${esc(S.waQ)}" autocomplete="off" aria-label="Buscar un cliente"></div>
+    <div class="wa-list">${convs.map(item).join("")}
+      ${otros.length?`<div class="wa-sep">Otros clientes</div>`+otros.map(([id,c])=>`<button class="wa-item${id===sel?" on":""}" data-wasel="${esc(id)}">${av(c.nombre)}<span class="wa-mid"><span class="wa-top"><span class="wa-name">${esc(c.nombre)}</span></span><span class="wa-bot"><span class="wa-prev">${c.tel?esc(fmtTel(c.tel)):"Sin teléfono cargado"}</span></span></span></button>`).join(""):""}
+      ${!convs.length&&!otros.length?`<div class="wa-empty">${q?"No hay clientes con ese nombre.":"Todavía no hay conversaciones. Cuando mandes un aviso o un cliente escriba, va a aparecer acá. Para escribirle a alguien, buscalo arriba."}</div>`:""}</div></div>`;
+  el.innerHTML=`<div class="wa-app${sel?" has-sel":""}">${lista}${waChat(sel)}</div>`;
+  const body=document.getElementById("waBody"); if(body) body.scrollTop=body.scrollHeight;
+}
+function waChat(k){
+  if(!k) return `<div class="wa-main wa-none"><div class="wa-hello">${ico("wa",46)}<b>WhatsApp de Cobranzas Rincón</b><span>Elegí una conversación para verla y responder. Las más recientes están arriba.</span></div></div>`;
+  const ms=S.msgs.get(k)||[], c=k.startsWith("tel:")?null:S.clientes.get(k);
+  const nombre=c?c.nombre:"+"+k.slice(4), tel=c?c.tel:k.slice(4), d=c?deuda(c):{total:0,meses:[]};
+  const ultIn=[...ms].reverse().find(m=>m.direccion==="entrante");
+  const abierta=!!(c&&c.tel&&ultIn&&(Date.now()-new Date(ultIn.fecha).getTime())<24*3600e3);
+  let body="", dia="";
+  for(const m of ms){
+    const dl=waDia(m.fecha); if(dl!==dia){ body+=`<div class="wa-day"><span>${esc(dl)}</span></div>`; dia=dl; }
+    const out=m.direccion==="saliente";
+    body+=`<div class="wa-msg ${out?"out":"in"}${m.estado==="fallido"?" fail":""}">${m.tipo==="aviso"?`<span class="wa-tag">Aviso de pago</span>`:""}<span class="wa-txt">${esc(m.texto||"("+(m.tipo||"mensaje")+")")}</span><span class="wa-meta">${out&&m.enviado_por&&m.enviado_por!=="programado"?esc(String(m.enviado_por).split("@")[0])+" · ":""}${esc(waHora(m.fecha))} ${waTick(m)}</span>${m.error?`<span class="wa-err">${esc(m.error)}</span>`:""}</div>`;
+  }
+  if(!ms.length) body=`<div class="wa-day"><span>Todavía no hay mensajes con ${esc(nombre)}</span></div>`;
+  let nota="";
+  if(!c) nota="Este número no está cargado como cliente. Para responderle, agregalo en Clientes con este teléfono.";
+  else if(!c.tel) nota="Este cliente no tiene teléfono cargado. Cargalo en su ficha para poder escribirle.";
+  else if(!abierta) nota=(ultIn?"Pasaron más de 24 horas desde el último mensaje del cliente.":"El cliente todavía no escribió.")+" WhatsApp solo deja mandarle el aviso de pago hasta que responda.";
+  const aviso=c&&c.tel&&d.total>0;
+  return `<div class="wa-main">
+    <div class="wa-chead"><button class="wa-back" data-waback="1" aria-label="Volver a los chats">‹</button>${av(nombre)}<div class="wa-cinfo"><b>${esc(nombre)}</b><span>${tel?esc(fmtTel(tel)):"Sin teléfono"}${c?" · "+(d.total?"Debe "+$$(d.total):"Al día"):""}</span></div>${c?`<button class="wa-ficha" data-cli="${esc(k)}">Ver ficha</button>`:""}</div>
+    <div class="wa-body" id="waBody" aria-live="polite">${body}</div>
+    <div class="wa-foot">${nota?`<div class="wa-note">${nota}</div>`:""}
+      <div class="wa-compose">${aviso?`<button class="wa-aviso" id="waAviso2" title="Mandar el aviso de pago con la plantilla de Meta"><span class="wl">Aviso de pago</span><span class="ws">Aviso</span></button>`:""}
+        <textarea id="waRep2" rows="1" placeholder="${abierta?"Escribí un mensaje":"Solo aviso de pago"}" aria-label="Mensaje"${abierta?"":" disabled"}></textarea>
+        <button class="wa-send" id="waSend2" aria-label="Enviar"${abierta?"":" disabled"}>${ico("send",20)}</button></div></div></div>`;
 }
 
 /* ---------- base de datos ---------- */
@@ -775,11 +952,12 @@ function draw(){
   $("#mPrev").disabled = S.mes<=MES0; $("#mNext").disabled = S.mes>=HOY;
   document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===S.tab)));
   for(const t of TABS) $("#tab-"+t).hidden = t!==S.tab;
-  $(".monthnav").hidden = S.tab==="hoy"||S.tab==="clientes";
-  $("#fab").hidden = S.tab==="pagos" || S.tab==="hoy" || S.ro || S.offline;
+  $(".monthnav").hidden = S.tab==="hoy"||S.tab==="clientes"||S.tab==="whatsapp";
+  $("#fab").hidden = S.tab==="pagos" || S.tab==="hoy" || S.tab==="whatsapp" || S.ro || S.offline;
+  { const nb=[...S.msgs.values()].reduce((a,ms)=>a+ms.filter(m=>m.direccion==="entrante"&&!m.leido).length,0), bd=$("#waTabBadge"); if(bd){ bd.hidden=!nb; bd.textContent=nb>99?"99+":String(nb); bd.setAttribute("aria-label",nb+" mensajes sin leer"); } }
   let b="";
   if(S.ro) b+=`<div class="notice warn">Solo lectura: podés ver los datos, pero no cambiarlos.</div>`;
-  { const fp=faltanPrecios(); if(S.loaded && fp.length && S.tab!=="hoy" && !(S.tab==="clientes"&&S.cPrecios)) b+=`<div class="notice warn"><span>Empezó la ${seasonLabel(seasonKey(HOY))}. Faltan los precios nuevos de <b>${fp.length} clientes</b>. Mientras tanto se usa el precio anterior.</span><button data-goprecios="1">Cargar precios</button></div>`; }
+  { const fp=faltanPrecios(); if(S.loaded && fp.length && S.tab!=="hoy" && S.tab!=="whatsapp" && !(S.tab==="clientes"&&S.cPrecios)) b+=`<div class="notice warn"><span>Empezó la ${seasonLabel(seasonKey(HOY))}. Faltan los precios nuevos de <b>${fp.length} clientes</b>. Mientras tanto se usa el precio anterior.</span><button data-goprecios="1">Cargar precios</button></div>`; }
   if(S.offline) b+=`<div class="notice bad">Sin conexión con la base: no se pueden mostrar ni guardar los datos en esta vista.</div>`;
   else if(S.slow) b+=`<div class="notice warn">La base todavía no responde. Los datos pueden no estar al día.</div>`;
   $("#banners").innerHTML=b;
@@ -789,6 +967,7 @@ function draw(){
   if(S.tab==="balance") renderCobranzas();
   if(S.tab==="rentabilidad") renderBalance();
   if(S.tab==="clientes") renderClientes();
+  if(S.tab==="whatsapp") renderWhatsApp();
   if(S.open && $("#dlg").open) renderSheet();
 }
 
@@ -898,7 +1077,7 @@ function renderHoy(){
   if(xs.length) al.push(["warn",`Saldos de trabajos extra sin cobrar`,`${xs.map(x=>esc(x.nombre)).join(", ")}: ${$$(xs.reduce((a,x)=>a+xSaldo(x),0))}`,"data-nav=\"pagos\""]);
   if(bajas.length) al.push(["",`${bajas.length} clientes dados de baja todavía deben`,`${$$(bajas.reduce((a,x)=>a+x.d.total,0))}. Revisá si corresponde cobrarlo.`,"data-nav=\"balance\" data-filtro=\"bajas\""]);
   const nuevos=[...S.clientes.entries()].map(([id,c])=>[id,c,sinLeer(id)]).filter(x=>x[2].length).slice(0,6);
-  for(const [id,c,ms] of nuevos.reverse()) al.unshift(["warn",`${esc(c.nombre)} te escribió por WhatsApp`,esc(String(ms[ms.length-1].texto||"Mensaje nuevo").slice(0,90)),`data-cli="${esc(id)}"`]);
+  for(const [id,c,ms] of nuevos.reverse()) al.unshift(["warn",`${esc(c.nombre)} te escribió por WhatsApp`,esc(String(ms[ms.length-1].texto||"Mensaje nuevo").slice(0,90)),`data-wasel="${esc(id)}"`]);
   if(sinTel) al.push(["",`${sinTel} clientes sin teléfono cargado`,"Hace falta para mandar los recordatorios de WhatsApp","data-nav=\"clientes\" data-falta=\"tel\""]);
   const rows=ruta.map(x=>{
     let sub, cls="";
@@ -907,10 +1086,11 @@ function renderHoy(){
     else if(x.monto) sub=`${cap(MESES[mNum(HOY)-1])} pendiente`;
     else sub="Al día";
     const wl=x.c.tel?waLink(x.c.tel,recordatorio(x.c)):"";
-    const act = x.hoy ? `<span class="pill s-P">Cobró ${$$(x.hoy)}</span>`
-      : x.monto ? `<button class="btn qc${x.d.total?"":" ghost"}" data-qcobro="${esc(x.id)}" data-qmes="${x.mes}" data-qv="${x.monto}" title="Registra ${$$(x.monto)} de ${label(x.mes).toLowerCase()} con fecha de hoy"><span>Cobrar</span><small>${MESES[mNum(x.mes)-1].slice(0,3)} · ${$$(x.monto)}</small></button>`
+    if(x.hoy && x.monto) sub+=` · <span class="hoyok">hoy cobró ${$$(x.hoy)}</span>`;
+    const act = x.monto ? `<button class="btn qc${x.d.total?"":" ghost"}" data-qcobro="${esc(x.id)}" data-qmes="${x.mes}" data-qv="${x.monto}" title="Registra ${$$(x.monto)} de ${label(x.mes).toLowerCase()} con fecha de hoy"><span>Cobrar</span><small>${MESES[mNum(x.mes)-1].slice(0,3)}${x.mes.slice(0,4)!==HOY.slice(0,4)?" "+x.mes.slice(2,4):""} · ${$$(x.monto)}</small></button>`
+      : x.hoy ? `<span class="pill s-P">Cobró ${$$(x.hoy)}</span>`
       : `<span class="pill s-P">Al día</span>`;
-    return `<div class="rrow${x.hoy?" done":x.d.total?" owes":""}"><button class="rname" data-cli="${esc(x.id)}">${av(x.c.nombre)}<span class="rtx"><b>${esc(x.c.nombre)}</b><span class="d ${cls}">${sub}</span></span></button>
+    return `<div class="rrow${x.hoy&&!x.monto?" done":x.d.total?" owes":""}"><button class="rname" data-cli="${esc(x.id)}">${av(x.c.nombre)}<span class="rtx"><b>${esc(x.c.nombre)}</b><span class="d ${cls}">${sub}</span></span></button>
       <div class="racts">${wl&&x.d.total?`<a class="ibtn" href="${esc(wl)}" target="_blank" rel="noopener" aria-label="Mandar recordatorio por WhatsApp a ${esc(x.c.nombre)}" title="Recordatorio por WhatsApp">${ico("wa",18)}</a>`:""}${act}</div></div>`;
   }).join("");
   el.innerHTML=`
@@ -933,7 +1113,7 @@ function renderHoy(){
       <button class="chip" data-rdeben="1" aria-pressed="${S.rutaDeben}">Solo los que deben</button>
     </div>
     ${rows?`<div class="route">${rows}</div>`:`<div class="empty">${S.rutaDeben?"Nadie de esta zona tiene deuda.":"No hay clientes activos en esta zona."}</div>`}
-    <p class="hint">“Cobrar” anota el mes más viejo que debe, con fecha de hoy y el medio elegido arriba. Si te equivocaste, tocá “Deshacer”. Para otro monto, tocá el nombre del cliente.</p>
+    <p class="hint">“Cobrar” anota el mes más viejo que debe, con fecha de hoy y el medio elegido arriba. Después el botón pasa solo al mes siguiente, hasta que el cliente queda al día. Si te equivocaste, tocá “Deshacer”. Para otro monto, tocá el nombre del cliente.</p>
   </div>
   ${al.length?`<div class="section"><h2>Para atender</h2><div class="alerts">${al.map(a=>`<button class="${a[0]}" ${a[3]}><span class="dot"></span><span><b>${a[1]}</b><span class="sub">${a[2]}</span></span>${ico("chev",18)}</button>`).join("")}</div></div>`:""}${avisosCard()}`;
 }
@@ -1359,7 +1539,7 @@ function insights(){
 /* ---------- eventos ---------- */
 $("#mPrev").onclick=()=>{ if(S.mes>MES0){ S.mes=addM(S.mes,-1); render(); } };
 $("#mNext").onclick=()=>{ if(S.mes<HOY){ S.mes=addM(S.mes,1); render(); } };
-$("#tabs").innerHTML=TABDEF.map(([k,l,s])=>`<button role="tab" data-tab="${k}" aria-selected="${k===S.tab}">${ico(k,20)}<span class="l">${l}</span><span class="s">${s}</span></button>`).join("");
+$("#tabs").innerHTML=TABDEF.map(([k,l,s])=>`<button role="tab" data-tab="${k}" aria-selected="${k===S.tab}">${ico(k==="whatsapp"?"wa":k,20)}<span class="l">${l}</span><span class="s">${s}</span>${k==="whatsapp"?'<span class="tbadge" id="waTabBadge" hidden></span>':""}</button>`).join("");
 $("#fab").innerHTML=ico("plus",22)+"<span>Registrar pago</span>";
 function go(t,opts){ if(!TABS.includes(t)) return; S.tab=t; S.gDel=null; S.cPrecios=false; Object.assign(S,opts||{}); try{ if(location.hash!=="#"+t) history.replaceState(null,"","#"+t); }catch(e){} render(); window.scrollTo(0,0); }
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>go(b.dataset.tab));
@@ -1374,6 +1554,11 @@ document.addEventListener("click",async ev=>{
   if(t.dataset.olvidar){ olvidarPerfil(t.dataset.olvidar); showLogin("",""); return; }
   if(t.id==="ubtn"){ const um=$("#umenu"); um.hidden=!um.hidden; t.setAttribute("aria-expanded",String(!um.hidden)); return; }
   if(t.dataset.salir){ salir(); return; }
+  if(t.id==="rbtn"){ recargar(); return; }
+  if(t.dataset.wasel){ S.waSel=t.dataset.wasel; marcarLeidos(S.waSel); S.dirty.delete("waRep2"); if(S.tab!=="whatsapp") go("whatsapp"); else render(); const ta=document.getElementById("waRep2"); if(ta&&!ta.disabled&&window.matchMedia("(min-width: 720px)").matches) ta.focus(); return; }
+  if(t.dataset.waback){ S.waSel=null; render(); return; }
+  if(t.id==="waAviso2"){ const k=S.waSel; t.disabled=true; t.textContent="Mandando…"; try{ await waCall("aviso",{clienteId:k}); toast("Aviso enviado por WhatsApp"); }catch(e){ toast("No se mandó: "+e.message); } render(); return; }
+  if(t.id==="waSend2"){ const k=S.waSel, ta=$("#waRep2"), txt=ta?ta.value.trim():""; if(!txt){ if(ta) ta.focus(); return; } t.disabled=true; try{ await waCall("texto",{clienteId:k,texto:txt}); S.dirty.delete("waRep2"); if(ta) ta.value=""; }catch(e){ toast("No se mandó: "+e.message); } t.disabled=false; render(); const t2=document.getElementById("waRep2"); if(t2&&!t2.disabled) t2.focus(); return; }
   if(t.id==="waAviso"){ const id=S.open; t.disabled=true; t.textContent="Mandando…"; try{ await waCall("aviso",{clienteId:id}); toast("Aviso enviado por WhatsApp"); }catch(e){ toast("No se mandó: "+e.message); } if(S.open===id) renderSheet(); return; }
   if(t.id==="waSend"){ const id=S.open, txt=$("#waRep").value.trim(); if(!txt){ toast("Escribí la respuesta"); return; } t.disabled=true; try{ await waCall("texto",{clienteId:id,texto:txt}); S.dirty.delete("waRep"); toast("Respuesta enviada"); if(S.open===id){ renderSheet(); } }catch(e){ t.disabled=false; toast("No se mandó: "+e.message); } return; }
   if(t.id==="waTodos"){ S.waConf=true; render(); return; }
@@ -1492,12 +1677,15 @@ document.addEventListener("input",e=>{
   const id=e.target.id; if(!id) return;
   if(id==="q"){ S.q=e.target.value; render(); return; }
   if(id==="cq"){ S.cq=e.target.value; render(); return; }
+  if(id==="waQ"){ S.waQ=e.target.value; render(); return; }
+  if(id==="waRep2"){ const ta=e.target; ta.style.height="auto"; ta.style.height=Math.min(130,ta.scrollHeight)+"px"; }
   if(id==="pBusca"){ S.pago.q=e.target.value; S.pago.hi=0; render(); return; }
   if(id!=="pCli"&&id!=="pMes"&&id!=="zsel") S.dirty.add(id);
   if(id==="fUbi") ubiSugerir(e.target);
   if(id==="xCli"){ const hit=[...S.clientes.values()].find(c=>norm(c.nombre)===norm(e.target.value)); if(hit){ const z=$("#xZona"); if(z){ z.value=String(hit.zona); S.dirty.add("xZona"); } } }
 });
 document.addEventListener("keydown",e=>{
+  if(e.target.id==="waRep2"&&e.key==="Enter"&&!e.shiftKey&&!e.isComposing){ e.preventDefault(); const b=document.getElementById("waSend2"); if(b&&!b.disabled) b.click(); return; }
   if(e.key==="Escape"){ const um=$("#umenu"); if(um&&!um.hidden){ um.hidden=true; $("#ubtn").setAttribute("aria-expanded","false"); $("#ubtn").focus(); return; } }
   if(e.target.id!=="pBusca"||!S.pago.q) return;
   const hits=pickHits(); if(!hits.length) return;
