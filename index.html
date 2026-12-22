@@ -1456,7 +1456,7 @@ function renderClientes(){
   }
   el.innerHTML=`
   <div class="stats">${stat("Clientes activos",String(act.length),"Zona 1: "+act.filter(([,c])=>c.zona==1).length+" · Zona 2: "+act.filter(([,c])=>c.zona==2).length,"main")}
-    ${stat("Con teléfono",act.filter(([,c])=>c.tel).length+" de "+act.length,"Para los recordatorios de WhatsApp")}${stat("Dados de baja",String(bajas.length))}</div>
+    ${stat("Dados de baja",String(bajas.length))}</div>
   ${S.cBajas?"":`<div class="card"><div class="day" style="align-items:center"><h2 style="font-size:1.15rem">Datos para completar</h2><span class="hint">Tocá uno para ver a quién le falta</span></div>
     <div class="meters">${[["tel","Teléfono"],["precio","Precio "+(KS.startsWith("TA")?"temporada alta":"temporada baja")],["ubi","Ubicación de la pileta"]].map(([k,t])=>{ const f=act.filter(([,c])=>falta(c,k)).length, ok=act.length-f;
       return `<button class="meter${f?"":" full"}" data-cfalta="${k}" aria-pressed="${fl===k}"><span class="mt"><b>${t}</b><span>${ok} de ${act.length}</span></span><span class="bar"><i style="width:${pct(ok,act.length)}%"></i></span><span class="sub">${f?(f===1?"Falta 1 cliente":"Faltan "+f+" clientes"):"Completo"}</span></button>`; }).join("")}</div>
