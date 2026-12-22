@@ -1,0 +1,9 @@
+# Configuración de las funciones para la CLI de Supabase.
+# Las dos funciones comprueban por su cuenta quién las llama:
+# "whatsapp" pide la sesión de un administrador (o CRON_SECRET para los avisos programados),
+# y "whatsapp-webhook" comprueba la firma de Meta.
+[functions.whatsapp]
+verify_jwt = false
+
+[functions.whatsapp-webhook]
+verify_jwt = false

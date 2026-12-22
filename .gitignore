@@ -1,0 +1,5 @@
+# Datos de clientes: nunca al repositorio (es público)
+datos-*.sql
+*.csv
+.env
+supabase/.temp/
