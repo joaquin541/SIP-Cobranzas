@@ -425,6 +425,13 @@ html, body { background: #ecf1f4; }
 .cr .perfil .em { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cr .perfil .forget { flex: none; background: none; border: 0; color: var(--muted); font-size: 1.35rem; line-height: 1; width: 38px; height: 38px; border-radius: 8px; cursor: pointer; }
 .cr .perfil .forget:hover { background: var(--line); color: var(--ink); }
+.cr .rbtn { border: 2px solid var(--head-line); background: transparent; color: var(--head-ink); border-radius: 999px; width: 40px; height: 40px; display: grid; place-items: center; cursor: pointer; padding: 0; }
+.cr .rbtn:hover { background: var(--head-line); }
+.cr .rbtn:focus-visible { outline: 3px solid var(--head-accent); }
+.cr .rbtn[aria-busy="true"] svg { animation: crspin .9s linear infinite; }
+.cr .rbtn:disabled { cursor: default; opacity: .8; }
+@keyframes crspin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .cr .rbtn[aria-busy="true"] svg { animation: none; } }
 .cr .uwrap { position: relative; }
 .cr .ubtn { border: 2px solid var(--head-line); background: transparent; border-radius: 999px; padding: 0; width: 40px; height: 40px; display: grid; place-items: center; cursor: pointer; }
 .cr .ubtn .av { width: 34px; height: 34px; font-size: .8rem; }
@@ -477,6 +484,7 @@ html, body { background: #ecf1f4; }
       <div class="topacts">
         <span class="sync busy" id="sync" role="status" title="Cargando…"><i></i><span>Cargando…</span></span>
         <div class="monthnav"><button id="mPrev" aria-label="Mes anterior">‹</button><span id="mLabel">—</span><button id="mNext" aria-label="Mes siguiente">›</button></div>
+        <button class="rbtn" id="rbtn" type="button" title="Actualizar datos" aria-label="Actualizar datos"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 3.5V8h4.5"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20.5V16h-4.5"/></svg></button>
         <div class="uwrap"><button class="ubtn" id="ubtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="umenu" title="Perfil"></button>
           <div class="umenu" id="umenu" role="menu" hidden><div class="who">Ingresaste como<b id="uwho"></b></div>
             <button type="button" role="menuitem" data-salir="cambiar">Cambiar de perfil</button>
@@ -639,7 +647,10 @@ function makeDb(sb){
     return c;
   }
   const split = path => { const i=path.indexOf("/"); return [path.slice(0,i), path.slice(i+1)]; };
-  return {
+  async function refresh(){
+    for(const [col,c] of cols){ const rows=await fetchAll(col); c.map=new Map(rows.map(r=>[r.id,r.data])); c.loaded=true; emit(c); }
+  }
+  return { refresh,
     collection(name){ return { onSnapshot(cb,err){ const c=getCol(name); c.subs.push({cb,err}); if(c.loaded) cb(snap(c.map)); return ()=>{}; } }; },
     doc(path){ const [col,id]=split(path); return {
       async set(data){ const {error}=await sb.from("documentos").upsert({coleccion:col,id,data,updated_at:new Date().toISOString()}); if(error) throw sbErr(error); const c=cols.get(col); if(c) c.map.set(id,data); },
@@ -693,6 +704,18 @@ async function cargarMensajes(){
   const {data,error}=await SB.from("mensajes").select("*").order("fecha",{ascending:false}).limit(3000);
   if(!error&&data){ S.msgs=new Map(); data.reverse().forEach(addMsg); render(); }
   SB.channel("mensajes").on("postgres_changes",{event:"*",schema:"public",table:"mensajes"},p=>{ if(p.new&&p.new.id!=null){ addMsg(p.new); if(S.open===p.new.cliente_id&&$("#dlg").open&&p.new.direccion==="entrante"&&!p.new.leido) marcarLeidos(S.open); render(); } }).subscribe();
+}
+async function traerMensajes(){
+  const {data,error}=await SB.from("mensajes").select("*").order("fecha",{ascending:false}).limit(3000);
+  if(error) throw sbErr(error);
+  S.msgs=new Map(); data.reverse().forEach(addMsg);
+}
+async function recargar(){
+  const b=$("#rbtn"); if(!SBDB||b.disabled) return;
+  b.disabled=true; b.setAttribute("aria-busy","true"); S.saving=(S.saving||0)+1; syncUI();
+  try{ await SBDB.refresh(); await traerMensajes(); S.offline=false; S.saveErr=false; toast("Datos actualizados"); }
+  catch(e){ toast("No se pudo actualizar. Revisá la conexión y probá de nuevo."); }
+  finally{ S.saving=Math.max(0,(S.saving||1)-1); b.disabled=false; b.removeAttribute("aria-busy"); render(); }
 }
 const sinLeer = id => (S.msgs.get(id)||[]).filter(m=>m.direccion==="entrante"&&!m.leido);
 async function marcarLeidos(id){ const ms=sinLeer(id); if(!ms.length) return; ms.forEach(m=>m.leido=true); try{ await SB.from("mensajes").update({leido:true}).in("id",ms.map(m=>m.id)); }catch(e){} }
@@ -1374,6 +1397,7 @@ document.addEventListener("click",async ev=>{
   if(t.dataset.olvidar){ olvidarPerfil(t.dataset.olvidar); showLogin("",""); return; }
   if(t.id==="ubtn"){ const um=$("#umenu"); um.hidden=!um.hidden; t.setAttribute("aria-expanded",String(!um.hidden)); return; }
   if(t.dataset.salir){ salir(); return; }
+  if(t.id==="rbtn"){ recargar(); return; }
   if(t.id==="waAviso"){ const id=S.open; t.disabled=true; t.textContent="Mandando…"; try{ await waCall("aviso",{clienteId:id}); toast("Aviso enviado por WhatsApp"); }catch(e){ toast("No se mandó: "+e.message); } if(S.open===id) renderSheet(); return; }
   if(t.id==="waSend"){ const id=S.open, txt=$("#waRep").value.trim(); if(!txt){ toast("Escribí la respuesta"); return; } t.disabled=true; try{ await waCall("texto",{clienteId:id,texto:txt}); S.dirty.delete("waRep"); toast("Respuesta enviada"); if(S.open===id){ renderSheet(); } }catch(e){ t.disabled=false; toast("No se mandó: "+e.message); } return; }
   if(t.id==="waTodos"){ S.waConf=true; render(); return; }
