@@ -396,7 +396,7 @@ html, body { background: #ecf1f4; }
   .cr .contact .telnum { width: 100%; }
 }
 @media (max-width: 380px) { .cr .rrow .av { display: none; } }
-@media (min-width: 720px) { .cr .stat.main .val { font-size: 1.8rem; } }
+@media (min-width: 720px) { .cr .stat.main .val { font-size: 1.8rem; } .cr .stats.s3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 719px) { .cr .stats:not(:has(> .stat.main)) > .stat:nth-child(even):last-child { grid-column: auto; } }
 
 </style>
@@ -1225,7 +1225,6 @@ function renderPagos(){
   }
   const ex=extrasMes(S.mes);
   el.innerHTML=`
-  <div class="stats">${stat("Trabajos extra",$$(ex.total),ex.n+(ex.n===1?" trabajo":" trabajos"))}${stat("Transferencia",$$(porMedio("Transferencia")))}${stat("Efectivo",$$(porMedio("Efectivo")))}${stat("Otro medio",$$(porMedio("Otro")))}</div>
   <div class="card"><h2>Registrar pago</h2>
     <div class="seg"><button data-pmodo="cuota" aria-pressed="${S.pModo==="cuota"}">Cuota mensual</button><button data-pmodo="extra" aria-pressed="${S.pModo==="extra"}">Trabajo extra</button></div>
     ${S.pModo==="extra"?extraForm():`<div class="form">
@@ -1284,9 +1283,13 @@ function renderCobranzas(){
   const exHoy=[...S.extras.values()].reduce((a,x)=>a+(x.pagos||[]).filter(p=>p.f===HOYD).reduce((s,p)=>s+(p.v||0),0),0);
   const entro=cj.v+extrasMes(S.mes).total, entroHoy=mov.filter(p=>p.f===HOYD).reduce((a,p)=>a+p.v,0)+exHoy;
   const esHoy=S.mes===HOY;
-  h+=`<div class="stats">
+  const exB=extrasMes(S.mes), porMedio=md=>mov.filter(p=>p.medio===md).reduce((a,p)=>a+p.v,0);
+  // en compu: 3 filas de 3 (lo que entró · cómo se cobró · lo que falta)
+  h+=`<div class="stats s3">
     ${stat("Entró en "+MESES[mNum(S.mes)-1], $$(entro), "Por fecha de pago"+(esHoy?" · hoy "+$$(entroHoy):""),"main")}
     ${stat("Cuotas cobradas en "+MESES[mNum(S.mes)-1], $$(cj.v), mov.length+(mov.length===1?" pago":" pagos")+(cj.sinF?" · "+$$(cj.sinF)+" de planillas":""))}
+    ${stat("Trabajos extra",$$(exB.total),exB.n+(exB.n===1?" trabajo":" trabajos"))}
+    ${stat("Transferencia",$$(porMedio("Transferencia")))}${stat("Efectivo",$$(porMedio("Efectivo")))}${stat("Otro medio",$$(porMedio("Otro")),"Pagos anotados sin el medio")}
     ${stat("Falta cobrar del mes", $$(r.falta), esHoy?"Se vuelve deuda cuando termina el mes":r.deben+(r.deben===1?" cliente no pagó":" clientes no pagaron"))}
     ${stat("Deuda vencida", $$(deudaTot), conDeuda.length+(conDeuda.length===1?" cliente":" clientes"), deudaTot?"v-bad":"")}
     ${stat("Clientes al día", pct(alDia,nAct)+"%", alDia+" de "+nAct, "v-ok")}
