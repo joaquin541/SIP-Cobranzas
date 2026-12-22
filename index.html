@@ -528,6 +528,7 @@ html, body { background: #ecf1f4; }
 .cr .wa-aviso { flex: none; border: 1.5px solid var(--w-green); color: var(--w-green); background: var(--surface); border-radius: 999px; padding: 0 14px; min-height: 44px; font: inherit; font-size: .88rem; font-weight: 700; cursor: pointer; }
 .cr .wa-aviso:disabled { opacity: .6; cursor: default; }
 .cr .wa-aviso .ws { display: none; }
+.cr .hoyok { color: var(--ok); font-weight: 700; }
 .cr .tabs button { position: relative; }
 .cr .tbadge { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; background: #00a884; color: #fff; font-size: .7rem; font-weight: 800; }
 @media (max-width: 719px) {
@@ -1085,10 +1086,11 @@ function renderHoy(){
     else if(x.monto) sub=`${cap(MESES[mNum(HOY)-1])} pendiente`;
     else sub="Al día";
     const wl=x.c.tel?waLink(x.c.tel,recordatorio(x.c)):"";
-    const act = x.hoy ? `<span class="pill s-P">Cobró ${$$(x.hoy)}</span>`
-      : x.monto ? `<button class="btn qc${x.d.total?"":" ghost"}" data-qcobro="${esc(x.id)}" data-qmes="${x.mes}" data-qv="${x.monto}" title="Registra ${$$(x.monto)} de ${label(x.mes).toLowerCase()} con fecha de hoy"><span>Cobrar</span><small>${MESES[mNum(x.mes)-1].slice(0,3)} · ${$$(x.monto)}</small></button>`
+    if(x.hoy && x.monto) sub+=` · <span class="hoyok">hoy cobró ${$$(x.hoy)}</span>`;
+    const act = x.monto ? `<button class="btn qc${x.d.total?"":" ghost"}" data-qcobro="${esc(x.id)}" data-qmes="${x.mes}" data-qv="${x.monto}" title="Registra ${$$(x.monto)} de ${label(x.mes).toLowerCase()} con fecha de hoy"><span>Cobrar</span><small>${MESES[mNum(x.mes)-1].slice(0,3)}${x.mes.slice(0,4)!==HOY.slice(0,4)?" "+x.mes.slice(2,4):""} · ${$$(x.monto)}</small></button>`
+      : x.hoy ? `<span class="pill s-P">Cobró ${$$(x.hoy)}</span>`
       : `<span class="pill s-P">Al día</span>`;
-    return `<div class="rrow${x.hoy?" done":x.d.total?" owes":""}"><button class="rname" data-cli="${esc(x.id)}">${av(x.c.nombre)}<span class="rtx"><b>${esc(x.c.nombre)}</b><span class="d ${cls}">${sub}</span></span></button>
+    return `<div class="rrow${x.hoy&&!x.monto?" done":x.d.total?" owes":""}"><button class="rname" data-cli="${esc(x.id)}">${av(x.c.nombre)}<span class="rtx"><b>${esc(x.c.nombre)}</b><span class="d ${cls}">${sub}</span></span></button>
       <div class="racts">${wl&&x.d.total?`<a class="ibtn" href="${esc(wl)}" target="_blank" rel="noopener" aria-label="Mandar recordatorio por WhatsApp a ${esc(x.c.nombre)}" title="Recordatorio por WhatsApp">${ico("wa",18)}</a>`:""}${act}</div></div>`;
   }).join("");
   el.innerHTML=`
@@ -1111,7 +1113,7 @@ function renderHoy(){
       <button class="chip" data-rdeben="1" aria-pressed="${S.rutaDeben}">Solo los que deben</button>
     </div>
     ${rows?`<div class="route">${rows}</div>`:`<div class="empty">${S.rutaDeben?"Nadie de esta zona tiene deuda.":"No hay clientes activos en esta zona."}</div>`}
-    <p class="hint">“Cobrar” anota el mes más viejo que debe, con fecha de hoy y el medio elegido arriba. Si te equivocaste, tocá “Deshacer”. Para otro monto, tocá el nombre del cliente.</p>
+    <p class="hint">“Cobrar” anota el mes más viejo que debe, con fecha de hoy y el medio elegido arriba. Después el botón pasa solo al mes siguiente, hasta que el cliente queda al día. Si te equivocaste, tocá “Deshacer”. Para otro monto, tocá el nombre del cliente.</p>
   </div>
   ${al.length?`<div class="section"><h2>Para atender</h2><div class="alerts">${al.map(a=>`<button class="${a[0]}" ${a[3]}><span class="dot"></span><span><b>${a[1]}</b><span class="sub">${a[2]}</span></span>${ico("chev",18)}</button>`).join("")}</div></div>`:""}${avisosCard()}`;
 }
