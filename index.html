@@ -425,13 +425,12 @@ html, body { background: #ecf1f4; }
 .cr .perfil .em { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cr .perfil .forget { flex: none; background: none; border: 0; color: var(--muted); font-size: 1.35rem; line-height: 1; width: 38px; height: 38px; border-radius: 8px; cursor: pointer; }
 .cr .perfil .forget:hover { background: var(--line); color: var(--ink); }
-.cr .rbtn { border: 2px solid var(--head-line); background: transparent; color: var(--head-ink); border-radius: 999px; width: 40px; height: 40px; display: grid; place-items: center; cursor: pointer; padding: 0; }
-.cr .rbtn:hover { background: var(--head-line); }
-.cr .rbtn:focus-visible { outline: 3px solid var(--head-accent); }
-.cr .rbtn[aria-busy="true"] svg { animation: crspin .9s linear infinite; }
-.cr .rbtn:disabled { cursor: default; opacity: .8; }
 @keyframes crspin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .cr .rbtn[aria-busy="true"] svg { animation: none; } }
+html, body { overscroll-behavior-y: contain; }
+.cr .ptr { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 10px); z-index: 60; width: 42px; height: 42px; margin-left: -21px; border-radius: 999px; display: grid; place-items: center; background: var(--surface); color: var(--accent); box-shadow: 0 4px 16px rgba(4, 30, 46, .22); transform: translateY(-80px); opacity: 0; pointer-events: none; }
+.cr .ptr.go svg { color: var(--accent); }
+.cr .ptr.busy svg { animation: crspin .9s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .cr .ptr.busy svg { animation: none; } }
 .cr .uwrap { position: relative; }
 .cr .ubtn { border: 2px solid var(--head-line); background: transparent; border-radius: 999px; padding: 0; width: 40px; height: 40px; display: grid; place-items: center; cursor: pointer; }
 .cr .ubtn .av { width: 34px; height: 34px; font-size: .8rem; }
@@ -567,7 +566,6 @@ html, body { background: #ecf1f4; }
       <div class="topacts">
         <span class="sync busy" id="sync" role="status" title="Cargando…"><i></i><span>Cargando…</span></span>
         <div class="monthnav"><button id="mPrev" aria-label="Mes anterior">‹</button><span id="mLabel">—</span><button id="mNext" aria-label="Mes siguiente">›</button></div>
-        <button class="rbtn" id="rbtn" type="button" title="Actualizar datos" aria-label="Actualizar datos"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 3.5V8h4.5"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20.5V16h-4.5"/></svg></button>
         <div class="uwrap"><button class="ubtn" id="ubtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="umenu" title="Perfil"></button>
           <div class="umenu" id="umenu" role="menu" hidden><div class="who">Ingresaste como<b id="uwho"></b></div>
             <button type="button" role="menuitem" data-salir="cambiar">Cambiar de perfil</button>
@@ -590,6 +588,7 @@ html, body { background: #ecf1f4; }
 </div></main>
 <dialog id="dlg"><div class="sheet" id="sheet"></div></dialog>
 <button class="fab" id="fab" hidden></button>
+<div class="ptr" id="ptr" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 3.5V8h4.5"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20.5V16h-4.5"/></svg></div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 </div>
 <script>
@@ -796,12 +795,40 @@ async function traerMensajes(){
   S.msgs=new Map(); data.reverse().forEach(addMsg);
 }
 async function recargar(){
-  const b=$("#rbtn"); if(!SBDB||b.disabled) return;
-  b.disabled=true; b.setAttribute("aria-busy","true"); S.saving=(S.saving||0)+1; syncUI();
+  if(!SBDB||S.recargando) return;
+  S.recargando=true; S.saving=(S.saving||0)+1; syncUI();
   try{ await SBDB.refresh(); await traerMensajes(); S.offline=false; S.saveErr=false; toast("Datos actualizados"); }
   catch(e){ toast("No se pudo actualizar. Revisá la conexión y probá de nuevo."); }
-  finally{ S.saving=Math.max(0,(S.saving||1)-1); b.disabled=false; b.removeAttribute("aria-busy"); render(); }
+  finally{ S.saving=Math.max(0,(S.saving||1)-1); S.recargando=false; render(); }
 }
+/* Deslizar hacia abajo desde arriba de la página para actualizar (solo pantallas táctiles) */
+(function(){
+  const el=document.getElementById("ptr"), UMBRAL=75, MAX=120;
+  let y0=null, dy=0, activo=false;
+  const scrollDentro=t=>{ for(let n=t; n&&n!==document.body; n=n.parentElement){ if(n.scrollTop>0) return true; } return false; };
+  const pintar=(d,anim)=>{ const p=Math.min(d,MAX); el.style.transition=anim?"transform .25s, opacity .25s":"none";
+    el.style.transform=`translateY(${p-60}px) rotate(${p*3}deg)`; el.style.opacity=String(Math.min(1,p/UMBRAL)); el.classList.toggle("go",p>=UMBRAL); };
+  const volver=()=>{ el.classList.remove("busy","go"); el.style.transition="transform .25s, opacity .25s"; el.style.transform="translateY(-80px)"; el.style.opacity="0"; };
+  document.addEventListener("touchstart",e=>{
+    if(e.touches.length!==1||window.scrollY>0||S.recargando||!SBDB) return;
+    if($("#dlg").open||$(".cr").classList.contains("locked")||scrollDentro(e.target)) return;
+    y0=e.touches[0].clientY; dy=0; activo=false;
+  },{passive:true});
+  document.addEventListener("touchmove",e=>{
+    if(y0==null) return;
+    const d=e.touches[0].clientY-y0;
+    if(d<=0||window.scrollY>0){ if(activo) pintar(0,false); y0=d<0?null:y0; activo=false; return; }
+    activo=true; dy=d*0.55; pintar(dy,false);
+    if(e.cancelable) e.preventDefault();
+  },{passive:false});
+  const fin=async()=>{
+    if(y0==null) return; y0=null;
+    if(!activo){ return; } activo=false;
+    if(dy>=UMBRAL){ pintar(70,true); el.classList.add("busy"); await recargar(); volver(); }
+    else volver();
+  };
+  document.addEventListener("touchend",fin); document.addEventListener("touchcancel",fin);
+})();
 const sinLeer = id => (S.msgs.get(id)||[]).filter(m=>m.direccion==="entrante"&&!m.leido);
 async function marcarLeidos(id){ const ms=sinLeer(id); if(!ms.length) return; ms.forEach(m=>m.leido=true); try{ await SB.from("mensajes").update({leido:true}).in("id",ms.map(m=>m.id)); }catch(e){} }
 async function waCall(accion,body){
@@ -1554,7 +1581,6 @@ document.addEventListener("click",async ev=>{
   if(t.dataset.olvidar){ olvidarPerfil(t.dataset.olvidar); showLogin("",""); return; }
   if(t.id==="ubtn"){ const um=$("#umenu"); um.hidden=!um.hidden; t.setAttribute("aria-expanded",String(!um.hidden)); return; }
   if(t.dataset.salir){ salir(); return; }
-  if(t.id==="rbtn"){ recargar(); return; }
   if(t.dataset.wasel){ S.waSel=t.dataset.wasel; marcarLeidos(S.waSel); S.dirty.delete("waRep2"); if(S.tab!=="whatsapp") go("whatsapp"); else render(); const ta=document.getElementById("waRep2"); if(ta&&!ta.disabled&&window.matchMedia("(min-width: 720px)").matches) ta.focus(); return; }
   if(t.dataset.waback){ S.waSel=null; render(); return; }
   if(t.id==="waAviso2"){ const k=S.waSel; t.disabled=true; t.textContent="Mandando…"; try{ await waCall("aviso",{clienteId:k}); toast("Aviso enviado por WhatsApp"); }catch(e){ toast("No se mandó: "+e.message); } render(); return; }
