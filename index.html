@@ -528,6 +528,9 @@ html, body { overscroll-behavior-y: contain; }
 .cr .wa-aviso:disabled { opacity: .6; cursor: default; }
 .cr .wa-aviso .ws { display: none; }
 .cr .hoyok { color: var(--ok); font-weight: 700; }
+.cr .rsearch { position: relative; display: flex; }
+.cr .rsearch svg { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.cr .rsearch .search { padding-left: 44px; flex: 1 1 auto; }
 .cr .tabs button { position: relative; }
 .cr .tbadge { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; background: #00a884; color: #fff; font-size: .7rem; font-weight: 800; }
 @media (max-width: 719px) {
@@ -615,6 +618,7 @@ const IC={
   balance:'<path d="M9 6.5h12M9 12h12M9 17.5h12"/><circle cx="4.5" cy="6.5" r="1.3"/><circle cx="4.5" cy="12" r="1.3"/><circle cx="4.5" cy="17.5" r="1.3"/>',
   rentabilidad:'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
   clientes:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.9.7 3.1 2.5 3.5 5.2"/>',
+  lupa:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l5 5"/>',
   send:'<path d="M4.5 12l15-7.5-5.5 15-2.6-5.9z"/><path d="M11.4 13.6l8-9"/>',
   wa:'<path d="M3.5 20.5l1.3-4A8.3 8.3 0 1 1 8 19.3z"/><path d="M9.2 8.6c-.4 2.9 3.2 6.6 6.2 6.2l.7-1.5-1.8-.9-.9.8c-.9-.4-1.8-1.3-2.2-2.2l.8-.9-.9-1.8z"/>',
   tel:'<path d="M6.6 3.5h2.6l1.5 4-1.9 1.4a10.6 10.6 0 0 0 6.3 6.3l1.4-1.9 4 1.5v2.6a2.2 2.2 0 0 1-2.4 2.2C10.7 19.1 4.9 13.3 4.4 5.9a2.2 2.2 0 0 1 2.2-2.4z"/>',
@@ -629,7 +633,7 @@ const fmtTel = t => { const d=String(t||"").replace(/\D/g,""); if(d.length!==10)
 const ico=(k,s)=>`<svg viewBox="0 0 24 24" width="${s||20}" height="${s||20}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
 const S = {clientes:new Map(), gastos:new Map(), config:{alias:"",vencimiento:10}, mes:HOY, tab:"hoy", rutaZona:0, rutaMedio:"Efectivo", rutaDeben:false, aging:null,
   filtro:"todos", zona:"0", q:"", db:null, ro:false, loaded:false, slow:false, offline:false, open:null, selMes:null, gDel:null,
-  pago:{cli:"",mes:""}, pDel:null, dirty:new Set(), mode:"ficha", cq:"", czona:"0", cBajas:false, cConf:null, extras:new Map(), pModo:"cuota", xEdit:null, xDel:null, msgs:new Map(), waSel:null, waQ:"", user:"", waConf:false, waBusy:false};
+  pago:{cli:"",mes:""}, pDel:null, dirty:new Set(), mode:"ficha", cq:"", czona:"0", cBajas:false, cConf:null, extras:new Map(), pModo:"cuota", xEdit:null, xDel:null, msgs:new Map(), waSel:null, waQ:"", rq:"", user:"", waConf:false, waBusy:false};
 
 /* ---------- utilidades ---------- */
 const $ = s => document.querySelector(s);
@@ -1089,13 +1093,13 @@ function renderHoy(){
   const exHoy=[...S.extras.values()].reduce((a,x)=>a+(x.pagos||[]).filter(p=>p.f===HOYD).reduce((s,p)=>s+(p.v||0),0),0);
   const cobMes=mov.reduce((a,p)=>a+p.v,0)+extrasMes(HOY).total, cobHoy=mov.filter(p=>p.f===HOYD).reduce((a,p)=>a+p.v,0)+exHoy;
   const faltaMes=act.reduce((a,[,c])=>a+debe(estadoMes(c,HOY)),0);
-  let ruta=act.filter(([,c])=>c.zona===z).map(([id,c])=>{
+  const rq=norm(S.rq);
+  let ruta=act.filter(([,c])=>rq ? norm(c.nombre).includes(rq) : (z===9||c.zona===z)).map(([id,c])=>{
     const d=deuda(c), cur=estadoMes(c,HOY); let mes=null, monto=0;
     if(d.meses.length){ mes=d.meses[0]; monto=debe(estadoMes(c,mes)); } else if(debe(cur)>0){ mes=HOY; monto=debe(cur); }
     return {id,c,d,mes,monto,hoy:cobradoEnFecha(c,HOYD),sinPrecio:!precio(c,HOY)};
   }).sort((a,b)=>a.c.nombre.localeCompare(b.c.nombre,"es"));
-  const total=ruta.length, cobrados=ruta.filter(x=>x.hoy>0).length, deben=ruta.filter(x=>x.d.total>0);
-  if(S.rutaDeben) ruta=ruta.filter(x=>x.d.total>0||x.hoy>0);
+  const total=act.filter(([,c])=>c.zona===zHoy).length;
   const fp=faltanPrecios(), viejos=conDeuda.filter(x=>x.d.meses.length>=4), bajas=conDeuda.filter(x=>x.c.estado==="baja");
   const xs=[...S.extras.values()].filter(x=>xSaldo(x)>0), sinTel=act.filter(([,c])=>!c.tel).length;
   const al=[];
@@ -1132,15 +1136,10 @@ function renderHoy(){
   </div>
   <div class="card">
     <div class="day" style="align-items:center"><h2 style="font-size:1.15rem">Ruta de cobro</h2>
-      <div class="seg"><button data-rzona="1" aria-pressed="${z===1}">Zona 1</button><button data-rzona="2" aria-pressed="${z===2}">Zona 2</button></div></div>
-    <div class="progress" role="img" aria-label="${cobrados} de ${total} clientes cobrados hoy"><i style="width:${pct(cobrados,total)}%"></i></div>
-    <p class="hint">${cobrados} de ${total} cobrados hoy · ${deben.length} con deuda por ${$$(deben.reduce((a,x)=>a+x.d.total,0))}</p>
-    <div class="toolbar">
-      <div class="seg" aria-label="Medio de cobro"><button data-rmedio="Efectivo" aria-pressed="${S.rutaMedio==="Efectivo"}">Efectivo</button><button data-rmedio="Transferencia" aria-pressed="${S.rutaMedio==="Transferencia"}">Transferencia</button></div>
-      <button class="chip" data-rdeben="1" aria-pressed="${S.rutaDeben}">Solo los que deben</button>
-    </div>
-    ${rows?`<div class="route">${rows}</div>`:`<div class="empty">${S.rutaDeben?"Nadie de esta zona tiene deuda.":"No hay clientes activos en esta zona."}</div>`}
-    <p class="hint">“Cobrar” anota el mes más viejo que debe, con fecha de hoy y el medio elegido arriba. Después el botón pasa solo al mes siguiente, hasta que el cliente queda al día. Si te equivocaste, tocá “Deshacer”. Para otro monto, tocá el nombre del cliente.</p>
+      <div class="seg"><button data-rzona="1" aria-pressed="${!rq&&z===1}">Zona 1</button><button data-rzona="2" aria-pressed="${!rq&&z===2}">Zona 2</button><button data-rzona="9" aria-pressed="${!rq&&z===9}">Todas</button></div></div>
+    <div class="rsearch">${ico("lupa",19)}<input class="search" id="rq" type="search" placeholder="Buscar cliente" value="${esc(S.rq)}" aria-label="Buscar cliente" autocomplete="off"></div>
+    ${rows?`<div class="route">${rows}</div>`:`<div class="empty">${rq?"No hay clientes con ese nombre.":"No hay clientes activos en esta zona."}</div>`}
+    <p class="hint">${rq?"Buscando en todas las zonas. ":""}“Cobrar” anota el mes más viejo que debe, con fecha de hoy. Después el botón pasa solo al mes siguiente, hasta que el cliente queda al día. Si te equivocaste, tocá “Deshacer”. Para otro monto, tocá el nombre del cliente.</p>
   </div>
   ${al.length?`<div class="section"><h2>Para atender</h2><div class="alerts">${al.map(a=>`<button class="${a[0]}" ${a[3]}><span class="dot"></span><span><b>${a[1]}</b><span class="sub">${a[2]}</span></span>${ico("chev",18)}</button>`).join("")}</div></div>`:""}${avisosCard()}`;
 }
@@ -1281,8 +1280,8 @@ function renderCobranzas(){
   h+=`<div class="stats">
     ${stat("Cobrado en "+MESES[mNum(S.mes)-1], $$(r.cob), r.pag+(r.pag===1?" cliente pagó":" clientes pagaron"),"main")}
     ${stat("Falta cobrar", $$(r.falta), r.deben+" clientes sin pagar este mes","v-bad")}
-    ${stat("Deuda total", $$(deudaTot), conDeuda.length+" clientes deben")}
-    ${stat("Al día", String(alDia), "clientes activos sin deuda")}
+    ${stat("Deuda total", $$(deudaTot), conDeuda.length+" clientes deben", deudaTot?"v-bad":"")}
+    ${stat("Al día", String(alDia), "clientes activos sin deuda", "v-ok")}
   </div>`;
   if(deudaTot>0){ const B={"1":{n:0,v:0},"2":{n:0,v:0},"4":{n:0,v:0}}; conDeuda.forEach(x=>{ const k=bucket(x.d.meses.length); B[k].n++; B[k].v+=x.d.total; });
     const L={"1":"Debe 1 mes","2":"Debe 2 a 3 meses","4":"Debe 4 meses o más"};
@@ -1595,7 +1594,7 @@ document.addEventListener("click",async ev=>{
   if(t.dataset.f){ S.filtro=t.dataset.f; S.aging=null; render(); return; }
   if(t.dataset.nav){ go(t.dataset.nav,{aging:t.dataset.aging||null, filtro:t.dataset.filtro||"todos", cFalta:t.dataset.falta||null, cBajas:t.dataset.falta?false:S.cBajas}); return; }
   if(t.dataset.aging){ S.aging = S.aging===t.dataset.aging ? null : t.dataset.aging; if(S.aging) S.filtro="todos"; render(); return; }
-  if(t.dataset.rzona){ S.rutaZona=Number(t.dataset.rzona); render(); return; }
+  if(t.dataset.rzona){ S.rutaZona=Number(t.dataset.rzona); S.rq=""; render(); return; }
   if(t.dataset.rmedio){ S.rutaMedio=t.dataset.rmedio; render(); return; }
   if(t.dataset.rdeben){ S.rutaDeben=!S.rutaDeben; render(); return; }
   if(t.dataset.exp){ if(t.dataset.exp==="mov") exportMovimientos(S.mes); else exportClientes(); return; }
@@ -1704,6 +1703,7 @@ document.addEventListener("input",e=>{
   if(id==="q"){ S.q=e.target.value; render(); return; }
   if(id==="cq"){ S.cq=e.target.value; render(); return; }
   if(id==="waQ"){ S.waQ=e.target.value; render(); return; }
+  if(id==="rq"){ S.rq=e.target.value; render(); return; }
   if(id==="waRep2"){ const ta=e.target; ta.style.height="auto"; ta.style.height=Math.min(130,ta.scrollHeight)+"px"; }
   if(id==="pBusca"){ S.pago.q=e.target.value; S.pago.hi=0; render(); return; }
   if(id!=="pCli"&&id!=="pMes"&&id!=="zsel") S.dirty.add(id);
