@@ -26,7 +26,7 @@ Los datos de los clientes no están en el repositorio, porque es público. Se ca
 3. En **SQL Editor**, pegar `datos-clientes.sql` (el archivo privado con los clientes) y tocar **Run**.
 4. En **Authentication > Users > Add user > Create new user**, crear la cuenta de cada administrador (los mismos mails de la tabla `admins`) con su contraseña y con **Auto Confirm User** marcado.
 5. En **Authentication > Sign In / Providers**, desactivar **Allow new users to sign up**, para que nadie más pueda crearse una cuenta.
-6. En **Project Settings > API**, copiar la **Project URL** y la clave **anon public**, y pegarlas en `config.js`.
+6. `config.js` ya tiene la dirección del proyecto y la clave publicable. Si se cambia de proyecto, se copian de **Configuración > API de datos** y **Configuración > Claves API** (la clave publicable, nunca una secreta).
 
 Para sumar otro administrador: crear su cuenta en Authentication y agregar su mail en la tabla `admins`.
 
@@ -42,7 +42,7 @@ Publicar el repositorio tal cual (es una página estática: `index.html` y `conf
    - Texto: `Hola {{1}}, ¿cómo estás? Te escribimos por el mantenimiento de la pileta. Te figura pendiente {{2}}, {{3}} en total. Cualquier consulta, respondé este mensaje. ¡Muchas gracias!`
    - {{1}} es el nombre, {{2}} los meses y {{3}} el monto. Meta tiene que aprobarla antes de usarla.
 3. Generar un **token permanente** (usuario del sistema en el Business Manager, con permisos `whatsapp_business_messaging` y `whatsapp_business_management`).
-4. En Supabase, **Edge Functions**, publicar las dos funciones de `supabase/functions` (con la CLI: `supabase functions deploy whatsapp` y `supabase functions deploy whatsapp-webhook --no-verify-jwt`; o desde el editor del panel, con el mismo nombre). A `whatsapp-webhook` hay que sacarle **Verify JWT**.
+4. En Supabase, **Edge Functions**, publicar las dos funciones de `supabase/functions` (con la CLI: `supabase functions deploy whatsapp --no-verify-jwt` y `supabase functions deploy whatsapp-webhook --no-verify-jwt`; o desde el editor del panel, con el mismo nombre). A las dos hay que sacarles **Verify JWT**: cada una comprueba sola quién la llama.
 5. En **Edge Functions > Secrets**, cargar:
 
    | Secreto | Valor |
@@ -54,7 +54,7 @@ Publicar el repositorio tal cual (es una página estática: `index.html` y `conf
    | `CRON_SECRET` | Otra palabra inventada, para los avisos programados |
    | `WHATSAPP_TEMPLATE` | Solo si la plantilla tiene otro nombre |
 
-6. En Meta, en **WhatsApp > Configuración > Webhook**, poner como URL `https://TU-PROYECTO.supabase.co/functions/v1/whatsapp-webhook`, como token de verificación la palabra de `WHATSAPP_VERIFY_TOKEN`, y suscribirse a **messages**.
+6. En Meta, en **WhatsApp > Configuración > Webhook**, poner como URL `https://qtztgoafzkkvteyjibgr.supabase.co/functions/v1/whatsapp-webhook`, como token de verificación la palabra de `WHATSAPP_VERIFY_TOKEN`, y suscribirse a **messages**.
 7. Para que los avisos salgan solos cada mes, activar **pg_cron** y **pg_net** en **Database > Extensions** y correr `supabase/programar-avisos.sql` con los datos completados.
 
 ### Cómo se usa WhatsApp en la página

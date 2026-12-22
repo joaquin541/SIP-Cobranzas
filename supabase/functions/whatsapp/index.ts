@@ -7,12 +7,12 @@
 //   WHATSAPP_TEMPLATE       nombre de la plantilla aprobada (por defecto: recordatorio_pago)
 //   WHATSAPP_TEMPLATE_LANG  idioma de la plantilla (por defecto: es_AR)
 //   CRON_SECRET             una clave inventada, la misma que va en programar-avisos.sql
-// SUPABASE_URL, SUPABASE_ANON_KEY y SUPABASE_SERVICE_ROLE_KEY ya vienen cargados.
+// SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY ya vienen cargados.
+// Se publica sin "Verify JWT": la función comprueba sola que quien llama sea administrador.
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const SB_URL = Deno.env.get("SUPABASE_URL")!;
-const SB_ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const SB_SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const TOKEN = Deno.env.get("WHATSAPP_TOKEN") ?? "";
 const PHONE_ID = Deno.env.get("WHATSAPP_PHONE_ID") ?? "";
@@ -121,9 +121,8 @@ Deno.serve(async (req) => {
   if (accion === "avisos_todos" && CRON_SECRET && req.headers.get("x-cron-secret") === CRON_SECRET) {
     actor = "programado";
   } else {
-    const auth = req.headers.get("Authorization") || "";
-    const userClient = createClient(SB_URL, SB_ANON, { global: { headers: { Authorization: auth } }, auth: { persistSession: false } });
-    const { data: u } = await userClient.auth.getUser();
+    const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+    const { data: u } = jwt ? await admin.auth.getUser(jwt) : { data: null };
     const email = u?.user?.email?.toLowerCase() || "";
     if (!email) return json({ error: "Tenés que iniciar sesión." }, 401);
     const { data: ad } = await admin.from("admins").select("email").ilike("email", email).limit(1);
