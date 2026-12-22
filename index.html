@@ -1,6 +1,4 @@
 <!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>Cobranzas Rincón</title>
-<meta name="claude:search" content="Registro de cobranzas de un servicio de limpieza y mantenimiento de piletas. Se anotan los pagos mensuales de cada cliente, las deudas, los gastos, el balance y la rentabilidad, y se arma la ruta de cobro del día con recordatorios por WhatsApp. Diseño azul pileta con una franja de venecitas, pensado primero para el celular. Parecido a un CRM o a una planilla de cobranzas.">
-<meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Registro de cobranzas, pagos, gastos y rentabilidad del negocio de limpieza de piletas.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -402,8 +400,66 @@ html, body { background: #ecf1f4; }
 @media (max-width: 719px) { .cr .stats:not(:has(> .stat.main)) > .stat:nth-child(even):last-child { grid-column: auto; } }
 
 </style>
+<style>
+.cr { --wa-soft: #dcf5e6; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cr { --wa-soft: #133826; } }
+:root[data-theme="dark"] .cr { --wa-soft: #133826; }
+.cr.locked > .top, .cr.locked > main, .cr.locked > .fab { display: none !important; }
+.cr .login { min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; background: var(--head);
+  padding-block: 32px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.cr .lbox { width: 100%; max-width: 410px; min-width: 0; box-sizing: border-box; background: var(--surface); color: var(--ink); border-radius: var(--r); padding: 24px;
+  display: flex; flex-direction: column; gap: 16px; box-shadow: 0 14px 44px rgba(0,0,0,.28); }
+.cr .lhead { display: flex; align-items: center; gap: 12px; }
+.cr .lhead h1 { margin: 0; font-size: 1.35rem; line-height: 1.2; text-wrap: balance; }
+.cr .lbox p { margin: 0; color: var(--muted); }
+.cr .lbox .lsub { font-size: .85rem; font-weight: 700; letter-spacing: .02em; }
+.cr .lbox .field { display: flex; flex-direction: column; gap: 6px; }
+.cr .lbox input { font: inherit; font-size: 1rem; min-height: 46px; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: var(--r-sm); background: var(--sunk); color: var(--ink); }
+.cr .lbox input:focus-visible { outline: 3px solid var(--accent-soft); border-color: var(--accent); }
+.cr .lbox .btn { width: 100%; }
+.cr .lerr { color: var(--bad); background: var(--bad-soft); border-radius: var(--r-sm); padding: 10px 12px; font-size: .95rem; }
+.cr .perfiles { display: flex; flex-direction: column; gap: 8px; }
+.cr .perfil { min-width: 0; display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: var(--r-sm); padding: 6px 6px 6px 10px; background: var(--sunk); }
+.cr .perfil[aria-current="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.cr .perfil .pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; background: none; border: 0; padding: 0; color: var(--ink); font: inherit; text-align: left; min-height: 40px; cursor: pointer; }
+.cr .perfil .em { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cr .perfil .forget { flex: none; background: none; border: 0; color: var(--muted); font-size: 1.35rem; line-height: 1; width: 38px; height: 38px; border-radius: 8px; cursor: pointer; }
+.cr .perfil .forget:hover { background: var(--line); color: var(--ink); }
+.cr .uwrap { position: relative; }
+.cr .ubtn { border: 2px solid var(--head-line); background: transparent; border-radius: 999px; padding: 0; width: 40px; height: 40px; display: grid; place-items: center; cursor: pointer; }
+.cr .ubtn .av { width: 34px; height: 34px; font-size: .8rem; }
+.cr .ubtn:focus-visible { outline: 3px solid var(--head-accent); }
+.cr .umenu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 40; min-width: 300px; max-width: calc(100vw - 32px);
+  background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-sm); box-shadow: 0 12px 32px rgba(0,0,0,.22); padding: 6px; display: flex; flex-direction: column; }
+.cr .umenu .who { padding: 10px; font-size: .9rem; color: var(--muted); overflow-wrap: anywhere; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.cr .umenu .who b { display: block; color: var(--ink); font-size: .95rem; }
+.cr .umenu button { text-align: left; background: none; border: 0; padding: 10px; border-radius: 8px; font: inherit; color: var(--ink); cursor: pointer; min-height: 44px; }
+.cr .umenu button:hover { background: var(--sunk); }
+.cr .umenu button.out { color: var(--bad); }
+.cr .chat { display: flex; flex-direction: column; gap: 8px; max-height: 380px; overflow-y: auto; padding: 10px; background: var(--sunk); border-radius: var(--r-sm); }
+.cr .bub { max-width: 85%; padding: 8px 12px; border-radius: 14px; font-size: .95rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cr .bub.in { align-self: flex-start; background: var(--surface); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+.cr .bub.out { align-self: flex-end; background: var(--wa-soft); border-bottom-right-radius: 4px; }
+.cr .bub small { display: block; margin-top: 4px; color: var(--muted); font-size: .78rem; }
+.cr .bub.fail { box-shadow: inset 0 0 0 1.5px var(--bad); }
+.cr .bub.fail small { color: var(--bad); }
+.cr .waconf { display: flex; gap: 8px; flex-wrap: wrap; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
 </head><body>
-<div class="cr">
+<div class="cr locked">
+<div class="login" id="login" hidden>
+  <form class="lbox" id="loginForm" novalidate>
+    <div class="lhead"><svg viewBox="0 0 32 32" width="40" height="40" aria-hidden="true"><rect width="32" height="32" rx="8" style="fill:var(--head)"/><path d="M5 14c2.7 0 2.7-2.4 5.4-2.4s2.7 2.4 5.4 2.4 2.7-2.4 5.4-2.4 2.7 2.4 5.4 2.4" style="fill:none;stroke:var(--head-accent);stroke-width:2.6;stroke-linecap:round"/><path d="M5 20.5c2.7 0 2.7-2.4 5.4-2.4s2.7 2.4 5.4 2.4 2.7-2.4 5.4-2.4 2.7 2.4 5.4 2.4" style="fill:none;stroke:var(--head-accent);stroke-width:2.6;stroke-linecap:round;opacity:.45"/></svg><div><h1>Cobranzas Rincón</h1><p>Ingresá con tu mail y tu contraseña.</p></div></div>
+    <div class="perfiles" id="perfiles"></div>
+    <div class="field"><label for="lEmail">Mail</label><input id="lEmail" type="email" autocomplete="username" inputmode="email" placeholder="nombre@gmail.com" required></div>
+    <div class="field"><label for="lPass">Contraseña</label><input id="lPass" type="password" autocomplete="current-password" required></div>
+    <p class="lerr" id="lErr" role="alert" hidden></p>
+    <button class="btn" type="submit" id="lBtn">Ingresar</button>
+    <p class="hint">La sesión queda guardada en este dispositivo hasta que la cierres.</p>
+  </form>
+</div>
 <div class="top">
   <div class="wrap">
     <div class="toprow">
@@ -411,6 +467,10 @@ html, body { background: #ecf1f4; }
       <div class="topacts">
         <span class="sync busy" id="sync" role="status" title="Cargando…"><i></i><span>Cargando…</span></span>
         <div class="monthnav"><button id="mPrev" aria-label="Mes anterior">‹</button><span id="mLabel">—</span><button id="mNext" aria-label="Mes siguiente">›</button></div>
+        <div class="uwrap"><button class="ubtn" id="ubtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="umenu" title="Perfil"></button>
+          <div class="umenu" id="umenu" role="menu" hidden><div class="who">Ingresaste como<b id="uwho"></b></div>
+            <button type="button" role="menuitem" data-salir="cambiar">Cambiar de perfil</button>
+            <button type="button" role="menuitem" class="out" data-salir="cerrar">Cerrar sesión</button></div></div>
       </div>
     </div>
     <div class="tabs" role="tablist" id="tabs"></div>
@@ -467,7 +527,7 @@ const fmtTel = t => { const d=String(t||"").replace(/\D/g,""); if(d.length!==10)
 const ico=(k,s)=>`<svg viewBox="0 0 24 24" width="${s||20}" height="${s||20}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
 const S = {clientes:new Map(), gastos:new Map(), config:{alias:"",vencimiento:10}, mes:HOY, tab:"hoy", rutaZona:0, rutaMedio:"Efectivo", rutaDeben:false, aging:null,
   filtro:"todos", zona:"0", q:"", db:null, ro:false, loaded:false, slow:false, offline:false, open:null, selMes:null, gDel:null,
-  pago:{cli:"",mes:""}, pDel:null, dirty:new Set(), mode:"ficha", cq:"", czona:"0", cBajas:false, cConf:null, extras:new Map(), pModo:"cuota", xEdit:null, xDel:null};
+  pago:{cli:"",mes:""}, pDel:null, dirty:new Set(), mode:"ficha", cq:"", czona:"0", cBajas:false, cConf:null, extras:new Map(), pModo:"cuota", xEdit:null, xDel:null, msgs:new Map(), user:"", waConf:false, waBusy:false};
 
 /* ---------- utilidades ---------- */
 const $ = s => document.querySelector(s);
@@ -546,6 +606,109 @@ function gastosMes(m){
   return {list,total,z,w1};
 }
 
+/* ---------- Supabase: ingreso, base de datos y WhatsApp ---------- */
+const CFG = window.SIP_CONFIG || {};
+const SB = (window.supabase && CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY && !/TU-PROYECTO|TU-CLAVE/.test(CFG.SUPABASE_URL+CFG.SUPABASE_ANON_KEY))
+  ? window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY, {auth:{persistSession:true, autoRefreshToken:true, storageKey:"sip-cobranzas-sesion"}}) : null;
+let SBDB = null;
+function sbErr(e){ const x=new Error((e&&e.message)||"error"); x.code=e&&e.code; return x; }
+function makeDb(sb){
+  const cols=new Map();
+  async function fetchAll(col){ const rows=[]; for(let from=0;;from+=1000){ const {data,error}=await sb.from("documentos").select("id,data").eq("coleccion",col).range(from,from+999); if(error) throw sbErr(error); rows.push(...data); if(data.length<1000) break; } return rows; }
+  const snap = map => ({docs:[...map.entries()].map(([id,d])=>({id,data:()=>d})), metadata:{fromCache:false}});
+  function emit(c){ const s=snap(c.map); c.subs.forEach(x=>x.cb(s)); c.dsubs.forEach((arr,id)=>{ const d=c.map.get(id); arr.forEach(x=>x.cb({exists:d!==undefined,data:()=>d})); }); }
+  function getCol(col){
+    let c=cols.get(col); if(c) return c;
+    c={map:new Map(), subs:[], dsubs:new Map(), loaded:false}; cols.set(col,c);
+    fetchAll(col).then(rows=>{ rows.forEach(r=>c.map.set(r.id,r.data)); c.loaded=true; emit(c); })
+      .catch(e=>{ c.subs.forEach(s=>s.err&&s.err(e)); c.dsubs.forEach(a=>a.forEach(s=>s.err&&s.err(e))); });
+    sb.channel("doc-"+col).on("postgres_changes",{event:"*",schema:"public",table:"documentos",filter:"coleccion=eq."+col},p=>{
+      if(p.eventType==="DELETE"){ if(p.old&&p.old.id!=null) c.map.delete(p.old.id); } else if(p.new&&p.new.id!=null) c.map.set(p.new.id,p.new.data);
+      if(c.loaded) emit(c);
+    }).subscribe();
+    return c;
+  }
+  const split = path => { const i=path.indexOf("/"); return [path.slice(0,i), path.slice(i+1)]; };
+  return {
+    collection(name){ return { onSnapshot(cb,err){ const c=getCol(name); c.subs.push({cb,err}); if(c.loaded) cb(snap(c.map)); return ()=>{}; } }; },
+    doc(path){ const [col,id]=split(path); return {
+      async set(data){ const {error}=await sb.from("documentos").upsert({coleccion:col,id,data,updated_at:new Date().toISOString()}); if(error) throw sbErr(error); const c=cols.get(col); if(c) c.map.set(id,data); },
+      async delete(){ const {error}=await sb.from("documentos").delete().eq("coleccion",col).eq("id",id); if(error) throw sbErr(error); const c=cols.get(col); if(c) c.map.delete(id); },
+      onSnapshot(cb,err){ const c=getCol(col); if(!c.dsubs.has(id)) c.dsubs.set(id,[]); c.dsubs.get(id).push({cb,err}); if(c.loaded){ const d=c.map.get(id); cb({exists:d!==undefined,data:()=>d}); } return ()=>{}; }
+    }; }
+  };
+}
+const PKEY="sip-cobranzas-perfiles";
+function perfiles(){ try{ const v=JSON.parse(localStorage.getItem(PKEY)||"[]"); return Array.isArray(v)?v.filter(p=>p&&typeof p.email==="string"):[]; }catch(e){ return []; } }
+function guardarPerfil(email){ try{ const l=perfiles().filter(p=>p.email.toLowerCase()!==email.toLowerCase()); l.unshift({email,ultimo:Date.now()}); localStorage.setItem(PKEY,JSON.stringify(l.slice(0,6))); }catch(e){} }
+function olvidarPerfil(email){ try{ localStorage.setItem(PKEY,JSON.stringify(perfiles().filter(p=>p.email!==email))); }catch(e){} }
+function showLogin(msg,email){
+  $(".cr").classList.add("locked"); $("#login").hidden=false;
+  const ps=perfiles();
+  $("#perfiles").innerHTML = ps.length ? `<p class="lsub">Perfiles guardados en este dispositivo</p>`+ps.map(p=>`<div class="perfil" aria-current="${p.email===email}"><button type="button" class="pick" data-perfil="${esc(p.email)}">${av(p.email.split("@")[0])}<span class="em">${esc(p.email)}</span></button><button type="button" class="forget" data-olvidar="${esc(p.email)}" aria-label="Quitar ${esc(p.email)} de este dispositivo" title="Quitar de este dispositivo">×</button></div>`).join("") : "";
+  if(email!=null) $("#lEmail").value=email;
+  const er=$("#lErr"); er.hidden=!msg; er.textContent=msg||"";
+  setTimeout(()=>{ const f=$("#lEmail").value?$("#lPass"):$("#lEmail"); try{ f.focus(); }catch(e){} },60);
+}
+async function entrar(session){
+  const email=(session&&session.user&&session.user.email)||"";
+  const {data,error}=await SB.from("admins").select("email").limit(1);
+  if(error){ showLogin("No se pudo comprobar tu acceso. Revisá la conexión y probá de nuevo.",email); return; }
+  if(!data||!data.length){ await SB.auth.signOut(); showLogin("Esta cuenta no tiene acceso a la información de cobranzas.",email); return; }
+  guardarPerfil(email); S.user=email;
+  $("#login").hidden=true; $(".cr").classList.remove("locked");
+  $("#ubtn").innerHTML=av(email.split("@")[0]); $("#ubtn").setAttribute("aria-label","Perfil: "+email); $("#uwho").textContent=email;
+  if(!SBDB){ SBDB=makeDb(SB); boot(); cargarMensajes(); }
+}
+async function auth(){
+  if(!SB){ showLogin("Falta conectar la página con Supabase: completá config.js con la dirección y la clave pública del proyecto."); $("#lBtn").disabled=true; return; }
+  let session=null; try{ ({data:{session}}=await SB.auth.getSession()); }catch(e){}
+  if(session) await entrar(session); else { const p=perfiles()[0]; showLogin("", p?p.email:""); }
+}
+async function salir(){ try{ await SB.auth.signOut(); }catch(e){} location.reload(); }
+document.getElementById("loginForm").addEventListener("submit",async e=>{
+  e.preventDefault(); if(!SB) return;
+  const email=$("#lEmail").value.trim(), pass=$("#lPass").value, b=$("#lBtn"), er=$("#lErr");
+  if(!email||!pass){ er.hidden=false; er.textContent="Completá el mail y la contraseña."; return; }
+  b.disabled=true; b.textContent="Ingresando…";
+  const {data,error}=await SB.auth.signInWithPassword({email,password:pass});
+  b.disabled=false; b.textContent="Ingresar";
+  if(error){ er.hidden=false; er.textContent=/invalid login credentials/i.test(error.message)?"El mail o la contraseña no son correctos.":"No se pudo ingresar: "+error.message; $("#lPass").select(); return; }
+  $("#lPass").value=""; await entrar(data.session);
+});
+
+/* WhatsApp: conversación de cada cliente y envío por la API de Meta */
+function addMsg(m){ const k=m.cliente_id||("tel:"+m.telefono); let a=S.msgs.get(k); if(!a){ a=[]; S.msgs.set(k,a); } const i=a.findIndex(x=>x.id===m.id); if(i>=0) a[i]=m; else a.push(m); a.sort((x,y)=>String(x.fecha).localeCompare(String(y.fecha))); }
+async function cargarMensajes(){
+  const {data,error}=await SB.from("mensajes").select("*").order("fecha",{ascending:false}).limit(3000);
+  if(!error&&data){ S.msgs=new Map(); data.reverse().forEach(addMsg); render(); }
+  SB.channel("mensajes").on("postgres_changes",{event:"*",schema:"public",table:"mensajes"},p=>{ if(p.new&&p.new.id!=null){ addMsg(p.new); if(S.open===p.new.cliente_id&&$("#dlg").open&&p.new.direccion==="entrante"&&!p.new.leido) marcarLeidos(S.open); render(); } }).subscribe();
+}
+const sinLeer = id => (S.msgs.get(id)||[]).filter(m=>m.direccion==="entrante"&&!m.leido);
+async function marcarLeidos(id){ const ms=sinLeer(id); if(!ms.length) return; ms.forEach(m=>m.leido=true); try{ await SB.from("mensajes").update({leido:true}).in("id",ms.map(m=>m.id)); }catch(e){} }
+async function waCall(accion,body){
+  const {data,error}=await SB.functions.invoke("whatsapp",{body:Object.assign({accion},body||{})});
+  if(error){ let msg=error.message; try{ const j=await error.context.json(); if(j&&j.error) msg=j.error; }catch(e){} throw new Error(msg); }
+  if(data&&data.error) throw new Error(data.error);
+  return data||{};
+}
+const fFecha = f => { const d=new Date(f); return isNaN(d) ? "" : d.toLocaleString("es-AR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}); };
+const WEST = {enviado:"Enviado",entregado:"Entregado",leido:"Leído",fallido:"No se envió"};
+function chatHtml(id){
+  const ms=S.msgs.get(id)||[];
+  if(!ms.length) return `<p class="hint">Todavía no hay mensajes de WhatsApp con este cliente. Acá van a aparecer los avisos que se manden y lo que conteste.</p>`;
+  return `<div class="chat" id="chat" aria-label="Conversación de WhatsApp">${ms.slice(-80).map(m=>{ const out=m.direccion==="saliente", est=out?(WEST[m.estado]||m.estado||""):"";
+    return `<div class="bub ${out?"out":"in"}${m.estado==="fallido"?" fail":""}">${esc(m.texto||"("+(m.tipo||"mensaje")+")")}<small>${esc(fFecha(m.fecha))}${est?" · "+esc(est):""}${out&&m.enviado_por?" · "+esc(String(m.enviado_por).split("@")[0]):""}${m.error?" · "+esc(m.error):""}</small></div>`; }).join("")}</div>`;
+}
+function avisosCard(){
+  const lista=[...S.clientes.values()].filter(c=>c.estado==="activo"&&c.tel&&deuda(c).total>0), n=lista.length;
+  if(!S.loaded||S.offline) return "";
+  return `<div class="section"><h2>Avisos de WhatsApp</h2><div class="card">
+    <p>${n?`${n} ${n>1?"clientes deben y tienen":"cliente debe y tiene"} teléfono cargado.`:"No hay clientes con deuda y teléfono para avisar."} El aviso sale con el nombre, los meses que debe y el monto.</p>
+    ${n?(S.waConf?`<div class="waconf"><button class="btn wa" id="waTodosOk"${S.waBusy?" disabled":""}>${S.waBusy?"Mandando…":`Confirmar: mandar ${n} avisos`}</button><button class="btn ghost" id="waTodosNo"${S.waBusy?" disabled":""}>Cancelar</button></div>`:`<div class="btns"><button class="btn wa" id="waTodos">${ico("wa",18)} Mandar avisos ahora</button></div>`):""}
+    <p class="hint">Si programaste el envío mensual en Supabase, los avisos salen solos el día 11 de cada mes. Las respuestas aparecen en la ficha de cada cliente.</p></div></div>`;
+}
+
 /* ---------- base de datos ---------- */
 const queues = new Map();
 function write(path, data){
@@ -571,11 +734,9 @@ function saveCliente(id,c){ S.clientes.set(id,c); render(); return write("client
 
 async function boot(){
   render();
-  let db=null;
-  try{ db = window.claude && window.claude.use ? await window.claude.use("db") : null; }catch(e){ db=null; }
+  const db=SBDB;
   if(!db){ S.offline=true; render(); return; }
   S.db=db;
-  try{ const u=await window.claude.use("user"); if(u&&u.can){ const w=await u.can("data.write"); if(w===false) S.ro=true; } }catch(e){}
   const timer=setTimeout(()=>{ if(!S.loaded){ S.slow=true; render(); } },10000);
   const done=()=>{ clearTimeout(timer); S.slow=false; };
   db.collection("clientes").onSnapshot(snap=>{
@@ -726,6 +887,8 @@ function renderHoy(){
   if(viejos.length) al.push(["bad",`${viejos.length} clientes deben 4 meses o más`,`${$$(viejos.reduce((a,x)=>a+x.d.total,0))} en total. Son los más difíciles de cobrar.`,"data-nav=\"balance\" data-aging=\"4\""]);
   if(xs.length) al.push(["warn",`Saldos de trabajos extra sin cobrar`,`${xs.map(x=>esc(x.nombre)).join(", ")}: ${$$(xs.reduce((a,x)=>a+xSaldo(x),0))}`,"data-nav=\"pagos\""]);
   if(bajas.length) al.push(["",`${bajas.length} clientes dados de baja todavía deben`,`${$$(bajas.reduce((a,x)=>a+x.d.total,0))}. Revisá si corresponde cobrarlo.`,"data-nav=\"balance\" data-filtro=\"bajas\""]);
+  const nuevos=[...S.clientes.entries()].map(([id,c])=>[id,c,sinLeer(id)]).filter(x=>x[2].length).slice(0,6);
+  for(const [id,c,ms] of nuevos.reverse()) al.unshift(["warn",`${esc(c.nombre)} te escribió por WhatsApp`,esc(String(ms[ms.length-1].texto||"Mensaje nuevo").slice(0,90)),`data-cli="${esc(id)}"`]);
   if(sinTel) al.push(["",`${sinTel} clientes sin teléfono cargado`,"Hace falta para mandar los recordatorios de WhatsApp","data-nav=\"clientes\" data-falta=\"tel\""]);
   const rows=ruta.map(x=>{
     let sub, cls="";
@@ -762,16 +925,14 @@ function renderHoy(){
     ${rows?`<div class="route">${rows}</div>`:`<div class="empty">${S.rutaDeben?"Nadie de esta zona tiene deuda.":"No hay clientes activos en esta zona."}</div>`}
     <p class="hint">“Cobrar” anota el mes más viejo que debe, con fecha de hoy y el medio elegido arriba. Si te equivocaste, tocá “Deshacer”. Para otro monto, tocá el nombre del cliente.</p>
   </div>
-  ${al.length?`<div class="section"><h2>Para atender</h2><div class="alerts">${al.map(a=>`<button class="${a[0]}" ${a[3]}><span class="dot"></span><span><b>${a[1]}</b><span class="sub">${a[2]}</span></span>${ico("chev",18)}</button>`).join("")}</div></div>`:""}`;
+  ${al.length?`<div class="section"><h2>Para atender</h2><div class="alerts">${al.map(a=>`<button class="${a[0]}" ${a[3]}><span class="dot"></span><span><b>${a[1]}</b><span class="sub">${a[2]}</span></span>${ico("chev",18)}</button>`).join("")}</div></div>`:""}${avisosCard()}`;
 }
 
 /* ---------- Exportar para el contador ---------- */
 function csv(filas){ return "\ufeff"+filas.map(r=>r.map(v=>{ const s=String(v==null?"":v); return /[;"\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s; }).join(";")).join("\r\n"); }
 async function descargar(nombre,filas){
-  let dl=null; try{ dl=await window.claude.use("downloads"); }catch(e){}
-  if(!dl){ toast("Desde esta vista no se pueden descargar archivos"); return; }
-  try{ await dl.save({filename:nombre,data:csv(filas)}); toast("Archivo listo: "+nombre); }
-  catch(e){ const c=e&&e.code; toast(c==="declined"?"Descarga cancelada":c==="host_unavailable"?"Abrí la página en un navegador o en la computadora para descargar":"No se pudo descargar. Probá de nuevo."); }
+  try{ const url=URL.createObjectURL(new Blob([csv(filas)],{type:"text/csv;charset=utf-8"})); const a=document.createElement("a"); a.href=url; a.download=nombre; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),4000); toast("Archivo listo: "+nombre); }
+  catch(e){ toast("No se pudo descargar. Probá de nuevo."); }
 }
 function exportMovimientos(m){
   const f=[["Fecha","Tipo","Cliente o detalle","Zona","Mes que paga","Medio","Monto"]];
@@ -931,7 +1092,7 @@ function renderCobranzas(){
 /* ---------- ficha del cliente ---------- */
 const stK=(s,m)=>s.e==="N"?(m<HOY?"D":"N"):s.e;
 const stL=(s,m)=>s.e==="N"&&m>=HOY?"Pendiente":ST[s.e];
-function openCliente(id){ S.open=id; S.mode="ficha"; S.selMes=S.mes; ["sMonto","sMedio","fNom","fZona","fTel","fTA","fTB","fNota","fUbi"].forEach(i=>S.dirty.delete(i)); renderSheet(); if(!$("#dlg").open) $("#dlg").showModal(); }
+function openCliente(id){ marcarLeidos(id); S.open=id; S.mode="ficha"; S.selMes=S.mes; ["sMonto","sMedio","fNom","fZona","fTel","fTA","fTB","fNota","fUbi"].forEach(i=>S.dirty.delete(i)); renderSheet(); if(!$("#dlg").open) $("#dlg").showModal(); }
 function mesesTexto(ms){
   const yrs=new Set(ms.map(m=>m.slice(0,4)));
   const t=ms.map(m=>MESES[mNum(m)-1]+(yrs.size>1||m.slice(0,4)!==HOY.slice(0,4)?" "+m.slice(0,4):""));
@@ -984,12 +1145,17 @@ function renderSheet(){
       ${c.pagos&&c.pagos[m]&&m===HOY?`<button class="btn ghost" data-set="auto">Quitar marca</button>`:""}</div>
       <p class="hint">Si el monto es menor al precio, queda como pago parcial y el resto sigue como deuda.</p>
     </div>
-    <div class="card"><h3>Recordatorio de WhatsApp</h3>
-      <div class="field"><textarea id="waTxt" readonly>${esc(msg)}</textarea></div>
-      <div class="btns"><button class="btn" id="waCopy">Copiar mensaje</button>${wl?`<a class="btn ghost" href="${esc(wl)}" target="_blank" rel="noopener">Abrir en WhatsApp</a>`:""}</div>
-      ${c.tel?"":`<p class="hint">Cargá el teléfono abajo para abrir el chat directo.</p>`}</div>
+    <div class="card"><h3>WhatsApp</h3>
+      ${chatHtml(S.open)}
+      <div class="field"><label for="waRep">Responder</label><textarea id="waRep" placeholder="Escribí tu respuesta"${c.tel?"":" disabled"}></textarea></div>
+      <div class="btns"><button class="btn wa" id="waSend"${c.tel?"":" disabled"}>${ico("wa",18)} Enviar respuesta</button></div>
+      <p class="hint">WhatsApp deja mandar mensajes libres solo hasta 24 horas después del último mensaje del cliente. Fuera de ese plazo, usá el aviso de pago.</p>
+      <div class="field"><label for="waTxt">Aviso de pago</label><textarea id="waTxt" readonly>${esc(msg)}</textarea></div>
+      <div class="btns"><button class="btn" id="waAviso"${c.tel&&d.total?"":" disabled"}>Mandar aviso por WhatsApp</button><button class="btn ghost" id="waCopy">Copiar</button>${wl?`<a class="btn ghost" href="${esc(wl)}" target="_blank" rel="noopener">Abrir en WhatsApp</a>`:""}</div>
+      <p class="hint">${c.tel?(d.total?"El aviso sale con la plantilla aprobada por Meta, con el nombre, los meses y el monto que debe.":"Está al día: no hace falta mandarle aviso."):"Cargá el teléfono abajo para poder mandarle mensajes."}</p></div>
     <div class="card"><h3>Datos del cliente</h3>${formCliente(c)}<div class="btns"><button class="btn" id="cliSave">Guardar cambios</button></div></div>
   </div>`;
+  const ch=document.getElementById("chat"); if(ch) ch.scrollTop=ch.scrollHeight;
 }
 function formCliente(c){
   c=c||{nombre:"",zona:1,precioTA:"",precioTB:"",tel:"",nota:"",ubicacion:""};
@@ -1192,7 +1358,17 @@ window.addEventListener("hashchange",()=>{ const h=(location.hash||"").slice(1);
 $("#fab").onclick=()=>{ S.pModo="cuota"; S.pago={cli:"",mes:"",q:"",hi:0}; go("pagos"); const b=$("#pBusca"); if(b) b.focus(); };
 
 document.addEventListener("click",async ev=>{
+  if(!ev.target.closest(".uwrap")){ const um=$("#umenu"); if(um&&!um.hidden){ um.hidden=true; $("#ubtn").setAttribute("aria-expanded","false"); } }
   const t=ev.target.closest("button,a"); if(!t) return;
+  if(t.dataset.perfil){ showLogin("",t.dataset.perfil); return; }
+  if(t.dataset.olvidar){ olvidarPerfil(t.dataset.olvidar); showLogin("",""); return; }
+  if(t.id==="ubtn"){ const um=$("#umenu"); um.hidden=!um.hidden; t.setAttribute("aria-expanded",String(!um.hidden)); return; }
+  if(t.dataset.salir){ salir(); return; }
+  if(t.id==="waAviso"){ const id=S.open; t.disabled=true; t.textContent="Mandando…"; try{ await waCall("aviso",{clienteId:id}); toast("Aviso enviado por WhatsApp"); }catch(e){ toast("No se mandó: "+e.message); } if(S.open===id) renderSheet(); return; }
+  if(t.id==="waSend"){ const id=S.open, txt=$("#waRep").value.trim(); if(!txt){ toast("Escribí la respuesta"); return; } t.disabled=true; try{ await waCall("texto",{clienteId:id,texto:txt}); S.dirty.delete("waRep"); toast("Respuesta enviada"); if(S.open===id){ renderSheet(); } }catch(e){ t.disabled=false; toast("No se mandó: "+e.message); } return; }
+  if(t.id==="waTodos"){ S.waConf=true; render(); return; }
+  if(t.id==="waTodosNo"){ S.waConf=false; render(); return; }
+  if(t.id==="waTodosOk"){ S.waBusy=true; render(); try{ const r=await waCall("avisos_todos",{}); toast(`Avisos enviados: ${r.enviados||0}${r.fallidos?` · no se mandaron: ${r.fallidos}`:""}`); }catch(e){ toast("No se mandaron: "+e.message); } S.waBusy=false; S.waConf=false; render(); return; }
   if(t.dataset.copytel){ const v=t.dataset.copytel; try{ await navigator.clipboard.writeText(v); toast("Teléfono copiado"); }catch(e){ toast("Teléfono: "+fmtTel(v)); } return; }
   if(t.dataset.cfalta){ S.cFalta = S.cFalta===t.dataset.cfalta ? null : t.dataset.cfalta; render(); return; }
   if(t.dataset.f){ S.filtro=t.dataset.f; S.aging=null; render(); return; }
@@ -1312,6 +1488,7 @@ document.addEventListener("input",e=>{
   if(id==="xCli"){ const hit=[...S.clientes.values()].find(c=>norm(c.nombre)===norm(e.target.value)); if(hit){ const z=$("#xZona"); if(z){ z.value=String(hit.zona); S.dirty.add("xZona"); } } }
 });
 document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"){ const um=$("#umenu"); if(um&&!um.hidden){ um.hidden=true; $("#ubtn").setAttribute("aria-expanded","false"); $("#ubtn").focus(); return; } }
   if(e.target.id!=="pBusca"||!S.pago.q) return;
   const hits=pickHits(); if(!hits.length) return;
   const hi=Math.min(S.pago.hi||0,hits.length-1);
@@ -1333,7 +1510,7 @@ const start=d=>{ d=d||{};
   try{ if(TABS.includes(d.tab)) S.tab=d.tab; if(/^\d{4}-\d{2}$/.test(d.mes||"")&&d.mes>=MES0&&d.mes<=HOY) S.mes=d.mes;
     if(d.pago&&typeof d.pago==="object") S.pago=Object.assign(S.pago,{cli:String(d.pago.cli||""),mes:String(d.pago.mes||"")});
     if(typeof d.open==="string"&&d.open) S.pendingOpen=d.open; }catch(e){}
-  boot(); };
+  auth(); };
 try{ window.claude?.hot?.snapshot?.(()=>({tab:S.tab, mes:S.mes, open:($("#dlg").open&&S.mode==="ficha"&&S.open!=="__new")?S.open:null, pago:{cli:S.pago.cli||"",mes:S.pago.mes||""}})); }catch(e){}
 if(window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data??{});
 })();

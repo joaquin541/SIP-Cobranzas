@@ -1,0 +1,4 @@
+# Configuración de las funciones para la CLI de Supabase.
+# El webhook lo llama Meta, que no manda el token de Supabase.
+[functions.whatsapp-webhook]
+verify_jwt = false
