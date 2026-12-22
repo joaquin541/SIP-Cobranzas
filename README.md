@@ -9,7 +9,8 @@ Para entrar hay que iniciar sesión con mail y contraseña. Solo los administrad
 | Archivo | Para qué sirve |
 | --- | --- |
 | `index.html` | La página completa |
-| `logo.png`, `favicon.png` | Logo de la página e icono de la pestaña |
+| `logo.png`, `logo-transparente.png`, `favicon.png` | Logo de la página e icono de la pestaña |
+| `agua.jpg` | Fondo de agua del inicio de sesión y del encabezado |
 | `config.js` | Dirección y clave pública del proyecto de Supabase |
 | `supabase/schema.sql` | Tablas, administradores y permisos |
 | `supabase/functions/whatsapp` | Manda avisos de pago y respuestas por WhatsApp |

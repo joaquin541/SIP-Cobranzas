@@ -303,7 +303,7 @@ html, body { background: #ecf1f4; }
   .cr .topacts { margin-left: auto; }
   .cr .brand small { display: none; }
   .cr .brand h1 { font-size: 1.1rem; }
-  .cr .brand .mark { width: 38px; height: 38px; }
+  .cr .brand .mark { width: 46px; height: 46px; }
   .cr .monthnav span { min-width: 104px; font-size: .95rem; }
   .cr .monthnav button { width: 36px; height: 36px; }
   .cr .exit { width: 40px; height: 40px; }
@@ -444,6 +444,16 @@ html, body { background: #ecf1f4; }
 .cr .bub.fail { box-shadow: inset 0 0 0 1.5px var(--bad); }
 .cr .bub.fail small { color: var(--bad); }
 .cr .waconf { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* Fondo de agua (login y encabezado) */
+.cr .login { background: #b4d6e6 url("agua.jpg") center / cover; }
+.cr .top { --head-ink: #0a2a52; --head-muted: #174a73; --head-accent: #0b63a8; --head-line: rgba(10,42,82,.22); background: #b4d6e6 url("agua.jpg") center / cover; }
+.cr::before { background: #b4d6e6; }
+.cr .top .monthnav { background: rgba(255,255,255,.65); }
+.cr .top .monthnav button:disabled { color: rgba(10,42,82,.3); }
+.cr .top .monthnav button:not(:disabled):hover { background: rgba(10,42,82,.1); }
+.cr .top .ubtn { background: rgba(255,255,255,.65); }
+.cr .top .sync.err { color: #a3231a; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
@@ -463,7 +473,7 @@ html, body { background: #ecf1f4; }
 <div class="top">
   <div class="wrap">
     <div class="toprow">
-      <div class="brand"><img class="mark" src="logo.png" width="44" height="44" alt="SIP"><div><h1>Cobranzas Rincón</h1><small>Mantenimiento de piletas en Santa Fe</small></div></div>
+      <div class="brand"><img class="mark" src="logo-transparente.png" width="52" height="52" alt="SIP"><div><h1>Cobranzas Rincón</h1><small>Mantenimiento de piletas en Santa Fe</small></div></div>
       <div class="topacts">
         <span class="sync busy" id="sync" role="status" title="Cargando…"><i></i><span>Cargando…</span></span>
         <div class="monthnav"><button id="mPrev" aria-label="Mes anterior">‹</button><span id="mLabel">—</span><button id="mNext" aria-label="Mes siguiente">›</button></div>
