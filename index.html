@@ -1424,8 +1424,7 @@ function renderCobranzas(){
   const abierta=S.accOpen&&S.accOpen.has("blista");
   h+=`<details class="acc" data-acc="blista"${abierta?" open":""}><summary><span class="acc-t">Lista de clientes</span><span class="acc-r">${nAct} activos · ${conDeuda.length} deben</span><span class="acc-i" aria-hidden="true"></span></summary><div class="acc-b">`;
   h+=`<div class="toolbar"><input class="search" id="q" type="search" placeholder="Buscar cliente" value="${esc(S.q)}" aria-label="Buscar cliente">
-     <select class="zsel" id="zsel" aria-label="Zona"><option value="0">Todas las zonas</option><option value="1">Zona 1 · lun/mié/vie</option><option value="2">Zona 2 · mar/jue/sáb</option></select>
-     <button class="btn" id="addCli">+ Cliente</button></div>
+     <select class="zsel" id="zsel" aria-label="Zona"><option value="0">Todas las zonas</option><option value="1">Zona 1 · lun/mié/vie</option><option value="2">Zona 2 · mar/jue/sáb</option></select></div>
      <div class="chips">${chips}</div>
      <p class="hint">Tocá un cliente para ver qué meses debe, registrar un pago o copiar el recordatorio de WhatsApp. Un mes sin pago anotado cuenta como deuda. El mes en curso no se cuenta como deuda hasta que termina.</p>`;
   h+=`<div class="list">`+(rows.length?rows.map(x=>{
@@ -1433,7 +1432,7 @@ function renderCobranzas(){
      return `<button class="row wav${x.d.total>0?" owes":""}" data-cli="${esc(x.id)}">${av(x.c.nombre)}<span class="nm">${esc(x.c.nombre)}</span>
        <span class="meta">Zona ${x.c.zona} · ${p?$$(p)+"/mes":"sin servicio este mes"}${x.c.estado==="baja"?" · dado de baja":""}</span>
        <span class="right">${x.d.total>0?`<span class="pill s-D">Debe ${$$(x.d.total)}</span><span class="debt" style="color:var(--muted);font-weight:500">${x.d.meses.length} ${x.d.meses.length===1?"mes":"meses"} · desde ${shortM(x.d.meses[0])}</span>`:`<span class="pill s-P">Al día</span>`}</span></button>`;}).join("")
-     :`<div class="empty">${S.clientes.size?"Ningún cliente coincide con este filtro.":"Todavía no hay clientes cargados. Agregá el primero con “+ Cliente”."}</div>`)+`</div></div></details>`;
+     :`<div class="empty">${S.clientes.size?"Ningún cliente coincide con este filtro.":"Todavía no hay clientes cargados. Agregalos desde la pestaña Clientes."}</div>`)+`</div></div></details>`;
   el.innerHTML=h;
   $("#zsel").value=S.zona;
 }
@@ -1774,7 +1773,7 @@ document.addEventListener("click",async ev=>{
   if(t.dataset.cbaja){ const id=t.dataset.cbaja; if(S.cConf!==id){ S.cConf=id; render(); return; } S.cConf=null; const c0=S.clientes.get(id); if(c0){ const n=structuredClone(c0); n.estado="baja"; if(await saveCliente(id,n)) toast(c0.nombre+" quedó dado de baja"); } return; }
   if(t.dataset.creact){ const id=t.dataset.creact, c0=S.clientes.get(id); if(c0){ const n=structuredClone(c0); n.estado="activo"; if(await saveCliente(id,n)) toast(c0.nombre+" volvió a estar activo"); } return; }
   if(t.dataset.cdel){ const id=t.dataset.cdel; if(S.cConf!==id){ S.cConf=id; render(); return; } S.cConf=null; const c0=S.clientes.get(id); S.clientes.delete(id); render(); if(await write("clientes/"+id,null)) toast((c0?c0.nombre:"Cliente")+" eliminado"); return; }
-  if(t.id==="addCli"||t.dataset.new){ S.open="__new"; S.mode="ficha"; ["fNom","fZona","fTel","fTA","fTB","fNota","fUbi"].forEach(i=>S.dirty.delete(i)); renderSheet(); $("#dlg").showModal(); return; }
+  if(t.dataset.new){ S.open="__new"; S.mode="ficha"; ["fNom","fZona","fTel","fTA","fTB","fNota","fUbi"].forEach(i=>S.dirty.delete(i)); renderSheet(); $("#dlg").showModal(); return; }
   if(t.hasAttribute("data-close")){ $("#dlg").close(); return; }
   if(t.id==="cSave"){ const cfg={alias:$("#cAlias").value.trim(),vencimiento:Math.min(28,Math.max(1,Number($("#cVenc").value)||10))}; S.config=cfg; render(); if(await write("config/negocio",cfg)) toast("Datos de cobro guardados"); return; }
   if(t.id==="gAdd"){
