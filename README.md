@@ -62,6 +62,12 @@ Publicar el repositorio tal cual (es una página estática: `index.html`, `confi
 ### Cómo se usa WhatsApp en la página
 
 - **Ficha de cada cliente:** muestra la conversación (avisos, respuestas y lo que escribió el cliente), con un botón para mandar el aviso de pago y un campo para responder.
-- **Hoy:** avisa cuando un cliente escribió, y tiene un botón para mandar el aviso a todos los que deben.
+- **Pestaña WhatsApp > Avisos de pago:** manda el aviso a todos los que deben, con filtros por zona y meses de deuda.
 - **Respuestas libres:** WhatsApp las deja mandar solo hasta 24 horas después del último mensaje del cliente. Pasado ese plazo, hay que usar el aviso de pago (la plantilla).
 - **Costo:** Meta cobra cada aviso de pago según su tarifa para Argentina.
+
+### Gastos con foto del ticket o factura
+
+En **Gastos > Cargar con foto** se saca una foto (o se elige un PDF) y la página completa sola la fecha, el monto, el tipo y el detalle. La foto queda guardada con el gasto en la carpeta privada `comprobantes` de Supabase (`supabase/comprobantes.sql`).
+
+Para que la lectura funcione, cargar en **Edge Functions > Secrets** la clave `ANTHROPIC_API_KEY` (se saca en console.anthropic.com). Sin esa clave la foto se guarda igual y los datos se completan a mano.
