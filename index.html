@@ -1422,7 +1422,7 @@ function renderCobranzas(){
   </div>`;
   if(det) h+=`<div class="card bdet" aria-live="polite">${det}</div>`;
   const abierta=S.accOpen&&S.accOpen.has("blista");
-  h+=`<details class="acc" data-acc="blista"${abierta?" open":""}><summary><span class="acc-t">Lista de clientes</span><span class="acc-r">${nAct} activos · ${conDeuda.length} deben</span><span class="acc-i" aria-hidden="true"></span></summary><div class="acc-b">`;
+  h+=`<details class="acc" data-acc="blista"${abierta?" open":""}><summary><span class="acc-t">Lista de clientes</span><span class="acc-r"></span><span class="acc-i" aria-hidden="true"></span></summary><div class="acc-b">`;
   h+=`<div class="toolbar"><input class="search" id="q" type="search" placeholder="Buscar cliente" value="${esc(S.q)}" aria-label="Buscar cliente">
      <select class="zsel" id="zsel" aria-label="Zona"><option value="0">Todas las zonas</option><option value="1">Zona 1 · lun/mié/vie</option><option value="2">Zona 2 · mar/jue/sáb</option></select></div>
      <div class="chips">${chips}</div>
