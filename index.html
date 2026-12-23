@@ -170,7 +170,7 @@ html, body { background: #ecf1f4; }
 
 /* Filas de pagos, gastos y clientes */
 .cr .gl { display: flex; flex-direction: column; }
-.cr .gitem { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
+.cr .gitem { display: grid; grid-template-columns: 1fr; grid-auto-flow: column; grid-auto-columns: auto; gap: 4px 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
 .cr .gitem:first-child { border-top: 0; }
 .cr .gitem .d { font-size: .86rem; color: var(--muted); }
 .cr .gitem .m { font-weight: 800; font-size: 1.02rem; }
@@ -529,6 +529,18 @@ html, body { overscroll-behavior-y: contain; }
 .cr .wa-aviso .ws { display: none; }
 .cr .hoyok { color: var(--ok); font-weight: 700; }
 .cr .accs { display: flex; flex-direction: column; gap: 10px; }
+.cr .foto { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.cr .foto-btn { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.cr .foto.on { flex-direction: row; align-items: center; gap: 12px; }
+.cr .foto img, .cr .foto-pdf { flex: none; width: 64px; height: 64px; object-fit: cover; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--sunk); display: grid; place-items: center; font-weight: 800; color: var(--muted); }
+.cr .foto-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.cr .foto-tx b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cr .foto-st { font-size: .88rem; color: var(--muted); display: inline-flex; align-items: center; gap: 8px; }
+.cr .foto-st.ok { color: var(--ok); font-weight: 600; } .cr .foto-st.bad { color: var(--bad); }
+.cr .spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--accent); animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .cr .spin { animation-duration: 2.4s; } }
+.cr .gver { display: inline-flex; align-items: center; gap: 4px; }
 .cr .stat-btn { font: inherit; text-align: left; cursor: pointer; color: inherit; position: relative; }
 .cr .stat-btn:hover { border-color: var(--accent); }
 .cr .stat-btn.main:hover { border-color: var(--head); filter: brightness(1.08); }
@@ -693,7 +705,7 @@ const MES0 = "2025-10";
 const TA = [11,12,1,2,3];
 const MESES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
 const ST = {P:"Pagó",D:"Debe",N:"Debe",R:"Debe",X:"No corresponde"};
-const TIPOS = ["Productos químicos","Combustible","Repuestos y equipo","Ayudante / sueldos","Monotributo","Celular","Publicidad","Contador","Otro"];
+const TIPOS = ["Productos químicos","Combustible","Repuestos y equipo","Ayudante / sueldos","Viático","Monotributo","Celular","Publicidad","Contador","Otro"];
 const GENERALES = ["Monotributo","Celular","Publicidad","Contador"];
 
 const now = new Date();
@@ -704,6 +716,7 @@ const TABDEF = [["pagos","Pagos","Pagos"],["gastos","Gastos","Gastos"],["cliente
 const TABS = TABDEF.map(t=>t[0]);
 const DIAS = ["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
 const IC={
+  camara:'<path d="M3 8.5A2 2 0 0 1 5 6.5h2.2l1.6-2.5h6.4l1.6 2.5H19a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.8"/>',
   hoy:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/>',
   pagos:'<rect x="2.5" y="5.5" width="19" height="13" rx="2.5"/><path d="M2.5 10h19M15.5 14.5h3"/>',
   gastos:'<path d="M6 2.5h12v19l-3-2-3 2-3-2-3 2z"/><path d="M9 7.5h6M9 11.5h6M9 15.5h3.5"/>',
@@ -1611,28 +1624,76 @@ function setMes(c,m,entry){
 /* ---------- Gastos ---------- */
 function renderGastos(){
   const g=gastosMes(S.mes);
-  const items=g.list.sort((a,b)=>(b.creado||0)-(a.creado||0));
+  // la lista muestra lo anotado en los últimos 60 días, así se ve también un gasto con fecha del mes anterior
+  const d60=new Date(now.getFullYear(),now.getMonth(),now.getDate()-60), desde=d60.getFullYear()+"-"+String(d60.getMonth()+1).padStart(2,"0")+"-"+String(d60.getDate()).padStart(2,"0");
+  const items=[...S.gastos.values()].filter(x=>(x.fecha||x.mes+"-01")>=desde).sort((a,b)=>(b.fecha||b.mes+"-01").localeCompare(a.fecha||a.mes+"-01")||(b.creado||0)-(a.creado||0));
   const zn=z=>z==="G"?"General":"Zona "+z;
   const gStats=`<div class="stats">${stat("Gastos de "+MESES[mNum(S.mes)-1],$$(g.total),g.list.length+" gastos anotados","main")}
     ${stat("Zona 1",$$(g.z[1]),"incluye su parte de generales")}${stat("Zona 2",$$(g.z[2]),"incluye su parte de generales")}</div>`;
   $("#tab-gastos").innerHTML=`
   ${MOB.matches?"":gStats}
   <div class="card"><h2>Agregar gasto</h2>
+    ${SB?fotoBox():""}
     <div class="form">
+      <div class="field"><label for="gFecha">Fecha del pago</label><input id="gFecha" type="date" value="${HOYD}" max="${HOYD}"></div>
       <div class="field"><label for="gZona">Zona</label><select id="gZona"><option value="1">Zona 1</option><option value="2">Zona 2</option><option value="G">General (se reparte)</option></select></div>
       <div class="field"><label for="gTipo">Tipo</label><select id="gTipo">${TIPOS.map(t=>`<option>${t}</option>`).join("")}</select></div>
       <div class="field"><label for="gMonto">Monto</label><input id="gMonto" type="number" min="0" step="100" placeholder="0"></div>
       <div class="field"><label for="gDet">Detalle</label><input id="gDet" placeholder="ej. 2 bidones de cloro"></div>
-      <button class="btn" id="gAdd">Agregar a ${MESES[mNum(S.mes)-1]}</button>
+      <button class="btn" id="gAdd">Agregar gasto</button>
     </div>
     <p class="hint">Los gastos generales (monotributo, celular, publicidad, contador) se reparten entre las zonas según cuántos clientes facturan cada una: este mes ${Math.round(g.w1*100)}% Zona 1 y ${100-Math.round(g.w1*100)}% Zona 2. Los gastos se anotan en el mes que estás mirando.</p>
   </div>
   ${MOB.matches?acc("gres","Resumen de "+MESES[mNum(S.mes)-1],$$(g.total)+" en total",gStats):""}
-  ${mobAcc("glista","Gastos de "+label(S.mes).toLowerCase(),items.length?items.length+(items.length===1?" gasto":" gastos"):"Sin gastos",`
-    ${items.length?`<div class="gl">${items.map(x=>`<div class="gitem"><div><div>${esc(x.tipo)}${x.detalle?" · "+esc(x.detalle):""}</div><div class="d">${zn(x.zona)}</div></div><span class="m">${$$(x.monto)}</span>
+  ${mobAcc("glista","Últimos gastos",items.length?items.length+(items.length===1?" gasto":" gastos")+" en 60 días":"Sin gastos",`
+    ${items.length?`<div class="gl">${items.map(x=>`<div class="gitem"><div><div>${esc(x.tipo)}${x.detalle?" · "+esc(x.detalle):""}</div><div class="d">${x.fecha?esc(x.fecha.slice(8,10)+"/"+x.fecha.slice(5,7))+" · ":esc(cap(MESES[mNum(x.mes)-1]))+" · "}${zn(x.zona)}${x.comercio?" · "+esc(x.comercio):""}</div></div><span class="m">${$$(x.monto)}</span>
+      ${x.foto?`<button data-gver="${esc(x.foto)}" class="gver" aria-label="Ver el comprobante">${ico("camara",16)} Ver</button>`:""}
       <button data-gdel="${esc(x._id)}" class="${S.gDel===x._id?"armed":""}">${S.gDel===x._id?"¿Borrar?":"Borrar"}</button></div>`).join("")}</div>`
-     :`<div class="empty">No hay gastos anotados en este mes. Sin gastos, la ganancia que muestra Rentabilidad es igual a lo cobrado.</div>`}`)}`;
+     :`<div class="empty">No hay gastos anotados en los últimos 60 días. Sin gastos, la ganancia que muestra Rentabilidad es igual a lo cobrado.</div>`}`)}`;
   $("#gZona").addEventListener("change",e=>{ if(e.target.value==="G") $("#gTipo").value="Monotributo"; });
+}
+
+/* ---------- Gastos: cargar con foto de ticket o factura ---------- */
+function fotoBox(){
+  const F=S.gFoto;
+  if(!F) return `<div class="foto"><label class="btn ghost foto-btn" for="gFotoIn">${ico("camara",20)} Cargar con foto del ticket o factura</label>
+    <input id="gFotoIn" type="file" accept="image/*,application/pdf" hidden>
+    <p class="hint">Sacale una foto o elegí una de la galería. Se completan solos la fecha, el monto, el tipo y el detalle, y la foto queda guardada con el gasto.</p></div>`;
+  const est = F.estado==="leyendo" ? `<span class="foto-st"><i class="spin" aria-hidden="true"></i> Leyendo el comprobante…</span>`
+    : F.estado==="listo" ? `<span class="foto-st ok">Listo. Revisá los datos y tocá “Agregar gasto”.</span>`
+    : `<span class="foto-st bad">${esc(F.msg||"No se pudo leer.")} Completá los datos a mano; la foto se guarda igual.</span>`;
+  return `<div class="foto on">${F.prev?`<img src="${F.prev}" alt="Comprobante">`:`<span class="foto-pdf">PDF</span>`}<div class="foto-tx"><b>${esc(F.nombre||"Comprobante")}</b>${est}</div><button class="btn ghost" data-gfquitar="1">Quitar</button></div>`;
+}
+function achicarFoto(file){
+  return new Promise((res,rej)=>{
+    if(file.type==="application/pdf"){ const r=new FileReader(); r.onload=()=>res({blob:file,formato:"application/pdf",b64:String(r.result).split(",")[1],prev:""}); r.onerror=rej; r.readAsDataURL(file); return; }
+    const url=URL.createObjectURL(file), img=new Image();
+    img.onload=()=>{ const max=1600, k=Math.min(1,max/Math.max(img.width,img.height)); const c=document.createElement("canvas"); c.width=Math.round(img.width*k); c.height=Math.round(img.height*k);
+      c.getContext("2d").drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(url);
+      const du=c.toDataURL("image/jpeg",.85); c.toBlob(b=>res({blob:b,formato:"image/jpeg",b64:du.split(",")[1],prev:du}),"image/jpeg",.85); };
+    img.onerror=()=>{ URL.revokeObjectURL(url); rej(new Error("No se pudo abrir la foto.")); };
+    img.src=url;
+  });
+}
+async function leerComprobante(file){
+  if(!file) return;
+  if(file.size>15e6){ toast("El archivo es muy grande"); return; }
+  let f; try{ f=await achicarFoto(file); }catch(e){ toast(e.message||"No se pudo abrir la foto"); return; }
+  const F=S.gFoto={estado:"leyendo",nombre:file.name,prev:f.prev,blob:f.blob,formato:f.formato}; render();
+  try{
+    const {data,error}=await SB.functions.invoke("leer-comprobante",{body:{archivo:f.b64,formato:f.formato,tipos:TIPOS,hoy:HOYD}});
+    if(error){ let msg=error.message; try{ const j=await error.context.json(); if(j&&j.error) msg=j.error; }catch(e){} throw new Error(msg); }
+    if(!data||data.error) throw new Error((data&&data.error)||"No se pudo leer.");
+    if(S.gFoto!==F) return; // lo quitaron mientras se leía
+    if(data.legible===false) throw new Error("No parece un ticket o factura, o no se lee bien.");
+    const set=(id,v)=>{ const el=document.getElementById(id); if(el&&v!=null&&v!==""){ el.value=v; S.dirty.add(id); } };
+    set("gFecha",data.fecha); set("gMonto",data.monto); set("gTipo",data.tipo);
+    set("gDet",(data.detalle||data.comercio||"").slice(0,90));
+    F.comercio=data.comercio||""; F.estado="listo";
+    const falta=[!data.fecha&&"la fecha",!data.monto&&"el monto"].filter(Boolean);
+    if(falta.length){ F.estado="error"; F.msg="No se pudo leer "+falta.join(" ni ")+"."; }
+  }catch(e){ if(S.gFoto!==F) return; F.estado="error"; F.msg=e.message; }
+  render();
 }
 
 /* ---------- Rentabilidad ---------- */
@@ -1780,8 +1841,23 @@ document.addEventListener("click",async ev=>{
   if(t.id==="gAdd"){
     const monto=Number($("#gMonto").value); if(!(monto>0)){ toast("Poné un monto mayor a cero"); $("#gMonto").focus(); return; }
     const id="g-"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-    const doc={mes:S.mes,zona:$("#gZona").value,tipo:$("#gTipo").value,monto,detalle:$("#gDet").value.trim(),creado:Date.now()};
-    S.gastos.set(id,Object.assign({_id:id},doc)); render(); if(await write("gastos/"+id,Object.assign({_id:id},doc))) toast("Gasto agregado"); return;
+    const fecha=/^\d{4}-\d{2}-\d{2}$/.test($("#gFecha").value)?$("#gFecha").value:HOYD;
+    if(fecha>HOYD){ toast("La fecha no puede ser futura"); $("#gFecha").focus(); return; }
+    const doc={mes:fecha.slice(0,7),fecha,zona:$("#gZona").value,tipo:$("#gTipo").value,monto,detalle:$("#gDet").value.trim(),creado:Date.now()};
+    const F=S.gFoto;
+    if(F&&F.estado==="leyendo"){ toast("Esperá a que termine de leer el comprobante"); return; }
+    if(F&&F.comercio) doc.comercio=F.comercio;
+    t.disabled=true;
+    let sinFoto=false;
+    if(F&&F.blob&&SB){
+      const ruta="gastos/"+id+(F.formato==="application/pdf"?".pdf":".jpg");
+      const {error}=await SB.storage.from("comprobantes").upload(ruta,F.blob,{contentType:F.formato,upsert:true});
+      if(error) sinFoto=true; else doc.foto=ruta;
+    }
+    S.gFoto=null; ["gFecha","gMonto","gTipo","gDet","gZona"].forEach(i=>S.dirty.delete(i));
+    S.gastos.set(id,Object.assign({_id:id},doc)); render();
+    if(await write("gastos/"+id,Object.assign({_id:id},doc))) toast((doc.mes===HOY?"Gasto agregado":"Gasto agregado a "+label(doc.mes).toLowerCase())+(sinFoto?". No se pudo guardar la foto.":""));
+    return;
   }
   if(t.dataset.pmodo){ S.pModo=t.dataset.pmodo; S.xEdit=null; render(); return; }
   if(t.dataset.xedit){ S.pModo="extra"; S.xEdit=t.dataset.xedit; S.xDel=null; ["xCli","xZona","xTipo","xTotal","xPago","xMedio","xFecha","xNota"].forEach(i=>S.dirty.delete(i)); render(); window.scrollTo({top:0,behavior:"smooth"}); return; }
@@ -1824,7 +1900,9 @@ document.addEventListener("click",async ev=>{
     return;
   }
   if(t.dataset.pdel){ const id=t.dataset.pdel; S.pEdit=null; if(S.pDel!==id){ S.pDel=id; render(); return; } S.pDel=null; if(await borrarPago(t.dataset.pcli,id)) toast("Pago borrado"); return; }
-  if(t.dataset.gdel){ const id=t.dataset.gdel; if(S.gDel!==id){ S.gDel=id; render(); return; } S.gDel=null; S.gastos.delete(id); render(); if(await write("gastos/"+id,null)) toast("Gasto borrado"); return; }
+  if(t.dataset.gdel){ const id=t.dataset.gdel; if(S.gDel!==id){ S.gDel=id; render(); return; } S.gDel=null; const foto=(S.gastos.get(id)||{}).foto; S.gastos.delete(id); render(); if(await write("gastos/"+id,null)){ toast("Gasto borrado"); if(foto&&SB) SB.storage.from("comprobantes").remove([foto]).catch(()=>{}); } return; }
+  if(t.dataset.gfquitar){ S.gFoto=null; render(); return; }
+  if(t.dataset.gver){ const w=window.open("","_blank"); const {data,error}=await SB.storage.from("comprobantes").createSignedUrl(t.dataset.gver,600); if(error||!data){ if(w) w.close(); toast("No se pudo abrir el comprobante"); return; } if(w) w.location=data.signedUrl; else location.href=data.signedUrl; return; }
   // ficha
   const c=S.open&&S.open!=="__new"?S.clientes.get(S.open):null;
   if(t.dataset.mes){ S.selMes=t.dataset.mes; S.dirty.delete("sMonto"); renderSheet(); return; }
@@ -1875,6 +1953,7 @@ document.addEventListener("keydown",e=>{
 });
 document.addEventListener("change",e=>{
   const id=e.target.id;
+  if(id==="gFotoIn"){ const f=e.target.files&&e.target.files[0]; e.target.value=""; leerComprobante(f); return; }
   if(id==="zsel"){ S.zona=e.target.value; render(); }
   if(id==="czsel"){ S.czona=e.target.value; render(); }
   if(id==="pCli"){ S.pago={cli:e.target.value,mes:""}; S.dirty.delete("pMonto"); render(); }
