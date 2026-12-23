@@ -1237,16 +1237,16 @@ function mesesCortos(ms){ return ms.sort().map(m=>MESES[mNum(m)-1]+(m.slice(0,4)
 const cap = s => s.charAt(0).toUpperCase()+s.slice(1);
 const bucket = n => n>=4?"4":n>=2?"2":"1";
 function caja(m,zona){
-  let v=0, sinF=0, n=0;
+  let v=0, sinF=0, n=0; const sinFM={}; // lo de planillas sin fecha, por medio (si se anotó)
   for(const c of S.clientes.values()){
     if(zona && c.zona!==zona) continue;
     for(const [mk,e] of Object.entries(c.pagos||{})){
       let dated=0;
       for(const h of (e.h||[])){ dated+=h.v||0; if((h.f||"").slice(0,7)===m){ v+=h.v||0; n++; } }
-      if(mk===m){ const resto=cobrado(estadoMes(c,mk))-dated; if(resto>0){ v+=resto; sinF+=resto; } }
+      if(mk===m){ const resto=cobrado(estadoMes(c,mk))-dated; if(resto>0){ v+=resto; sinF+=resto; const md=e.medio||"Otro"; sinFM[md]=(sinFM[md]||0)+resto; } }
     }
   }
-  return {v,sinF,n};
+  return {v,sinF,n,sinFM};
 }
 /* ---------- Exportar para el contador ---------- */
 function csv(filas){ return "\ufeff"+filas.map(r=>r.map(v=>{ const s=String(v==null?"":v); return /[;"\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s; }).join(";")).join("\r\n"); }
@@ -1386,7 +1386,8 @@ function renderCobranzas(){
   // 4 números principales, por prioridad. Cada uno se toca para ver su detalle.
   const exPagos=[...S.extras.values()].flatMap(x=>(x.pagos||[]).filter(p=>(p.f||"").slice(0,7)===S.mes));
   const medio=md=>porMedio(md)+exPagos.filter(p=>(p.medio||"Otro")===md).reduce((a,p)=>a+(p.v||0),0);
-  const MED=[["Transferencia",medio("Transferencia"),"m1"],["Efectivo",medio("Efectivo"),"m2"],["Otro o sin anotar",medio("Otro")+cj.sinF,"m3"]];
+  const sfm=md=>cj.sinFM[md]||0;
+  const MED=[["Transferencia",medio("Transferencia")+sfm("Transferencia"),"m1"],["Efectivo",medio("Efectivo")+sfm("Efectivo"),"m2"],["Otro o sin anotar",medio("Otro")+sfm("Otro"),"m3"]];
   const zr={1:resumen(S.mes,1),2:resumen(S.mes,2)};
   const B={"1":{n:0,v:0},"2":{n:0,v:0},"4":{n:0,v:0}}; conDeuda.forEach(x=>{ const k=bucket(x.d.meses.length); B[k].n++; B[k].v+=x.d.total; });
   const LB={"1":"Debe 1 mes","2":"Debe 2 a 3 meses","4":"Debe 4 meses o más"};
@@ -1399,7 +1400,7 @@ function renderCobranzas(){
     det=`<h3>De dónde vino</h3>${fila("Cuotas",$$(cj.v),mov.length+(mov.length===1?" pago":" pagos")+(cj.sinF?" · "+$$(cj.sinF)+" de planillas":""))}${fila("Trabajos extra",$$(exB.total),exB.n+(exB.n===1?" trabajo":" trabajos"))}
       <details class="bd-sub"${S.bMed?" open":""} data-bmed="1"><summary><span>Dónde está la plata</span><span class="bd-hint">Por medio de pago</span><i aria-hidden="true"></i></summary>
         <div class="mbar" role="img" aria-label="Plata por medio de pago">${MED.map(m=>m[1]?`<i class="${m[2]}" style="width:${m[1]/tot*100}%"></i>`:"").join("")}</div>
-        ${MED.map(m=>fila(`<span class="bd-l"><span class="mk ${m[2]}"></span>${m[0]}</span>`,$$(m[1]),m[2]==="m3"?(cj.sinF?"incluye "+$$(cj.sinF)+" de planillas sin fecha":"pagos anotados sin el medio"):pct(m[1],tot)+"%")).join("")}
+        ${MED.map(m=>fila(`<span class="bd-l"><span class="mk ${m[2]}"></span>${m[0]}</span>`,$$(m[1]),m[2]==="m3"?(sfm("Otro")?"incluye "+$$(sfm("Otro"))+" de planillas sin fecha":"pagos anotados sin el medio"):pct(m[1],tot)+"%")).join("")}
       </details>`;
   } else if(S.bDet==="deuda"){
     det=deudaTot?`<h3>Hace cuánto deben</h3><div class="aging" role="img" aria-label="Deuda por antigüedad">${["1","2","4"].map(k=>B[k].v?`<i class="ag${k}" style="width:${B[k].v/deudaTot*100}%"></i>`:"").join("")}</div>
@@ -1422,10 +1423,9 @@ function renderCobranzas(){
   </div>`;
   if(det) h+=`<div class="card bdet" aria-live="polite">${det}</div>`;
   const abierta=S.accOpen&&S.accOpen.has("blista");
-  h+=`<details class="acc" data-acc="blista"${abierta?" open":""}><summary><span class="acc-t">Lista de clientes</span><span class="acc-r">${nAct} activos · ${conDeuda.length} deben</span><span class="acc-i" aria-hidden="true"></span></summary><div class="acc-b">`;
+  h+=`<details class="acc" data-acc="blista"${abierta?" open":""}><summary><span class="acc-t">Lista de clientes</span><span class="acc-r"></span><span class="acc-i" aria-hidden="true"></span></summary><div class="acc-b">`;
   h+=`<div class="toolbar"><input class="search" id="q" type="search" placeholder="Buscar cliente" value="${esc(S.q)}" aria-label="Buscar cliente">
-     <select class="zsel" id="zsel" aria-label="Zona"><option value="0">Todas las zonas</option><option value="1">Zona 1 · lun/mié/vie</option><option value="2">Zona 2 · mar/jue/sáb</option></select>
-     <button class="btn" id="addCli">+ Cliente</button></div>
+     <select class="zsel" id="zsel" aria-label="Zona"><option value="0">Todas las zonas</option><option value="1">Zona 1 · lun/mié/vie</option><option value="2">Zona 2 · mar/jue/sáb</option></select></div>
      <div class="chips">${chips}</div>
      <p class="hint">Tocá un cliente para ver qué meses debe, registrar un pago o copiar el recordatorio de WhatsApp. Un mes sin pago anotado cuenta como deuda. El mes en curso no se cuenta como deuda hasta que termina.</p>`;
   h+=`<div class="list">`+(rows.length?rows.map(x=>{
@@ -1433,7 +1433,7 @@ function renderCobranzas(){
      return `<button class="row wav${x.d.total>0?" owes":""}" data-cli="${esc(x.id)}">${av(x.c.nombre)}<span class="nm">${esc(x.c.nombre)}</span>
        <span class="meta">Zona ${x.c.zona} · ${p?$$(p)+"/mes":"sin servicio este mes"}${x.c.estado==="baja"?" · dado de baja":""}</span>
        <span class="right">${x.d.total>0?`<span class="pill s-D">Debe ${$$(x.d.total)}</span><span class="debt" style="color:var(--muted);font-weight:500">${x.d.meses.length} ${x.d.meses.length===1?"mes":"meses"} · desde ${shortM(x.d.meses[0])}</span>`:`<span class="pill s-P">Al día</span>`}</span></button>`;}).join("")
-     :`<div class="empty">${S.clientes.size?"Ningún cliente coincide con este filtro.":"Todavía no hay clientes cargados. Agregá el primero con “+ Cliente”."}</div>`)+`</div></div></details>`;
+     :`<div class="empty">${S.clientes.size?"Ningún cliente coincide con este filtro.":"Todavía no hay clientes cargados. Agregalos desde la pestaña Clientes."}</div>`)+`</div></div></details>`;
   el.innerHTML=h;
   $("#zsel").value=S.zona;
 }
@@ -1774,7 +1774,7 @@ document.addEventListener("click",async ev=>{
   if(t.dataset.cbaja){ const id=t.dataset.cbaja; if(S.cConf!==id){ S.cConf=id; render(); return; } S.cConf=null; const c0=S.clientes.get(id); if(c0){ const n=structuredClone(c0); n.estado="baja"; if(await saveCliente(id,n)) toast(c0.nombre+" quedó dado de baja"); } return; }
   if(t.dataset.creact){ const id=t.dataset.creact, c0=S.clientes.get(id); if(c0){ const n=structuredClone(c0); n.estado="activo"; if(await saveCliente(id,n)) toast(c0.nombre+" volvió a estar activo"); } return; }
   if(t.dataset.cdel){ const id=t.dataset.cdel; if(S.cConf!==id){ S.cConf=id; render(); return; } S.cConf=null; const c0=S.clientes.get(id); S.clientes.delete(id); render(); if(await write("clientes/"+id,null)) toast((c0?c0.nombre:"Cliente")+" eliminado"); return; }
-  if(t.id==="addCli"||t.dataset.new){ S.open="__new"; S.mode="ficha"; ["fNom","fZona","fTel","fTA","fTB","fNota","fUbi"].forEach(i=>S.dirty.delete(i)); renderSheet(); $("#dlg").showModal(); return; }
+  if(t.dataset.new){ S.open="__new"; S.mode="ficha"; ["fNom","fZona","fTel","fTA","fTB","fNota","fUbi"].forEach(i=>S.dirty.delete(i)); renderSheet(); $("#dlg").showModal(); return; }
   if(t.hasAttribute("data-close")){ $("#dlg").close(); return; }
   if(t.id==="cSave"){ const cfg={alias:$("#cAlias").value.trim(),vencimiento:Math.min(28,Math.max(1,Number($("#cVenc").value)||10))}; S.config=cfg; render(); if(await write("config/negocio",cfg)) toast("Datos de cobro guardados"); return; }
   if(t.id==="gAdd"){
