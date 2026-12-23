@@ -1237,16 +1237,16 @@ function mesesCortos(ms){ return ms.sort().map(m=>MESES[mNum(m)-1]+(m.slice(0,4)
 const cap = s => s.charAt(0).toUpperCase()+s.slice(1);
 const bucket = n => n>=4?"4":n>=2?"2":"1";
 function caja(m,zona){
-  let v=0, sinF=0, n=0;
+  let v=0, sinF=0, n=0; const sinFM={}; // lo de planillas sin fecha, por medio (si se anotó)
   for(const c of S.clientes.values()){
     if(zona && c.zona!==zona) continue;
     for(const [mk,e] of Object.entries(c.pagos||{})){
       let dated=0;
       for(const h of (e.h||[])){ dated+=h.v||0; if((h.f||"").slice(0,7)===m){ v+=h.v||0; n++; } }
-      if(mk===m){ const resto=cobrado(estadoMes(c,mk))-dated; if(resto>0){ v+=resto; sinF+=resto; } }
+      if(mk===m){ const resto=cobrado(estadoMes(c,mk))-dated; if(resto>0){ v+=resto; sinF+=resto; const md=e.medio||"Otro"; sinFM[md]=(sinFM[md]||0)+resto; } }
     }
   }
-  return {v,sinF,n};
+  return {v,sinF,n,sinFM};
 }
 /* ---------- Exportar para el contador ---------- */
 function csv(filas){ return "\ufeff"+filas.map(r=>r.map(v=>{ const s=String(v==null?"":v); return /[;"\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s; }).join(";")).join("\r\n"); }
@@ -1386,7 +1386,8 @@ function renderCobranzas(){
   // 4 números principales, por prioridad. Cada uno se toca para ver su detalle.
   const exPagos=[...S.extras.values()].flatMap(x=>(x.pagos||[]).filter(p=>(p.f||"").slice(0,7)===S.mes));
   const medio=md=>porMedio(md)+exPagos.filter(p=>(p.medio||"Otro")===md).reduce((a,p)=>a+(p.v||0),0);
-  const MED=[["Transferencia",medio("Transferencia"),"m1"],["Efectivo",medio("Efectivo"),"m2"],["Otro o sin anotar",medio("Otro")+cj.sinF,"m3"]];
+  const sfm=md=>cj.sinFM[md]||0;
+  const MED=[["Transferencia",medio("Transferencia")+sfm("Transferencia"),"m1"],["Efectivo",medio("Efectivo")+sfm("Efectivo"),"m2"],["Otro o sin anotar",medio("Otro")+sfm("Otro"),"m3"]];
   const zr={1:resumen(S.mes,1),2:resumen(S.mes,2)};
   const B={"1":{n:0,v:0},"2":{n:0,v:0},"4":{n:0,v:0}}; conDeuda.forEach(x=>{ const k=bucket(x.d.meses.length); B[k].n++; B[k].v+=x.d.total; });
   const LB={"1":"Debe 1 mes","2":"Debe 2 a 3 meses","4":"Debe 4 meses o más"};
@@ -1399,7 +1400,7 @@ function renderCobranzas(){
     det=`<h3>De dónde vino</h3>${fila("Cuotas",$$(cj.v),mov.length+(mov.length===1?" pago":" pagos")+(cj.sinF?" · "+$$(cj.sinF)+" de planillas":""))}${fila("Trabajos extra",$$(exB.total),exB.n+(exB.n===1?" trabajo":" trabajos"))}
       <details class="bd-sub"${S.bMed?" open":""} data-bmed="1"><summary><span>Dónde está la plata</span><span class="bd-hint">Por medio de pago</span><i aria-hidden="true"></i></summary>
         <div class="mbar" role="img" aria-label="Plata por medio de pago">${MED.map(m=>m[1]?`<i class="${m[2]}" style="width:${m[1]/tot*100}%"></i>`:"").join("")}</div>
-        ${MED.map(m=>fila(`<span class="bd-l"><span class="mk ${m[2]}"></span>${m[0]}</span>`,$$(m[1]),m[2]==="m3"?(cj.sinF?"incluye "+$$(cj.sinF)+" de planillas sin fecha":"pagos anotados sin el medio"):pct(m[1],tot)+"%")).join("")}
+        ${MED.map(m=>fila(`<span class="bd-l"><span class="mk ${m[2]}"></span>${m[0]}</span>`,$$(m[1]),m[2]==="m3"?(sfm("Otro")?"incluye "+$$(sfm("Otro"))+" de planillas sin fecha":"pagos anotados sin el medio"):pct(m[1],tot)+"%")).join("")}
       </details>`;
   } else if(S.bDet==="deuda"){
     det=deudaTot?`<h3>Hace cuánto deben</h3><div class="aging" role="img" aria-label="Deuda por antigüedad">${["1","2","4"].map(k=>B[k].v?`<i class="ag${k}" style="width:${B[k].v/deudaTot*100}%"></i>`:"").join("")}</div>
