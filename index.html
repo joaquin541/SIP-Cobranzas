@@ -607,7 +607,7 @@ const now = new Date();
 const HOY = now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
 const HOYD = now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");
 const MEDIOS = ["Transferencia","Efectivo","Otro"];
-const TABDEF = [["pagos","Pagos","Pagos"],["gastos","Gastos","Gastos"],["balance","Balance","Balance"],["rentabilidad","Rentabilidad","Rentab."],["clientes","Clientes","Clientes"],["whatsapp","WhatsApp","WhatsApp"]];
+const TABDEF = [["pagos","Pagos","Pagos"],["clientes","Clientes","Clientes"],["whatsapp","WhatsApp","WhatsApp"],["balance","Balance","Balance"],["rentabilidad","Rentabilidad","Rentab."],["gastos","Gastos","Gastos"]];
 const TABS = TABDEF.map(t=>t[0]);
 const DIAS = ["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
 const IC={
@@ -630,7 +630,7 @@ const HUE = n => { let h=0; for(const ch of String(n||"")) h=(h*31+ch.charCodeAt
 const av = (n,cls) => `<span class="av av${HUE(n)}${cls?" "+cls:""}" aria-hidden="true">${INI(n).replace(/[&<>"']/g,"")}</span>`;
 const fmtTel = t => { const d=String(t||"").replace(/\D/g,""); if(d.length!==10) return String(t||""); return d.startsWith("11") ? d.slice(0,2)+" "+d.slice(2,6)+"-"+d.slice(6) : d.slice(0,3)+" "+d.slice(3,6)+"-"+d.slice(6); };
 const ico=(k,s)=>`<svg viewBox="0 0 24 24" width="${s||20}" height="${s||20}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
-const S = {clientes:new Map(), gastos:new Map(), config:{alias:"",vencimiento:10}, mes:HOY, tab:"balance", rutaZona:0, rutaMedio:"Efectivo", rutaDeben:false, aging:null,
+const S = {clientes:new Map(), gastos:new Map(), config:{alias:"",vencimiento:10}, mes:HOY, tab:"pagos", rutaZona:0, rutaMedio:"Efectivo", rutaDeben:false, aging:null,
   filtro:"todos", zona:"0", q:"", db:null, ro:false, loaded:false, slow:false, offline:false, open:null, selMes:null, gDel:null,
   pago:{cli:"",mes:""}, pDel:null, dirty:new Set(), mode:"ficha", cq:"", czona:"0", cBajas:false, cConf:null, extras:new Map(), pModo:"cuota", xEdit:null, xDel:null, msgs:new Map(), waSel:null, waQ:"", rq:"", user:"", waConf:false, waBusy:false};
 
