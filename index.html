@@ -529,6 +529,37 @@ html, body { overscroll-behavior-y: contain; }
 .cr .wa-aviso .ws { display: none; }
 .cr .hoyok { color: var(--ok); font-weight: 700; }
 .cr .accs { display: flex; flex-direction: column; gap: 10px; }
+.cr .stat-btn { font: inherit; text-align: left; cursor: pointer; color: inherit; position: relative; }
+.cr .stat-btn:hover { border-color: var(--accent); }
+.cr .stat-btn.main:hover { border-color: var(--head); filter: brightness(1.08); }
+.cr .stat-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cr .stat-btn[aria-expanded="true"]:not(.main) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.cr .stat-btn .more { margin-top: 6px; display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; font-weight: 700; color: var(--accent); }
+.cr .stat-btn.main .more { color: var(--head-ink); opacity: .85; }
+.cr .stat-btn .more i { width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translate(-1px,-1px); }
+.cr .stat-btn[aria-expanded="true"] .more i { transform: rotate(-135deg) translate(-1px,-1px); }
+@media (min-width: 720px) { .cr .bstats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.cr .bdet { display: flex; flex-direction: column; gap: 10px; }
+.cr .bdet h3 { margin: 0; font-size: .82rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.cr .bd-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.cr .bd-row:last-child { border-bottom: 0; }
+.cr .bd-row b { margin-left: auto; font-size: 1.1rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cr .bd-t { display: flex; flex-direction: column; gap: 1px; min-width: 0; font-weight: 600; }
+.cr .bd-t small { font-weight: 400; font-size: .82rem; color: var(--muted); }
+.cr .bd-sub { border: 1px solid var(--line); border-radius: var(--r-sm); margin-top: 4px; }
+.cr .bd-sub > summary { list-style: none; display: flex; align-items: center; gap: 10px; padding: 12px 14px; cursor: pointer; font-weight: 700; min-height: 48px; box-sizing: border-box; }
+.cr .bd-sub > summary::-webkit-details-marker { display: none; }
+.cr .bd-sub > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cr .bd-hint { margin-left: auto; font-weight: 400; font-size: .84rem; color: var(--muted); }
+.cr .bd-sub > summary i { flex: none; width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg) translate(-2px,-2px); }
+.cr .bd-sub[open] > summary i { transform: rotate(-135deg) translate(-2px,-2px); }
+.cr .bd-sub[open] { padding: 0 14px 4px; }
+.cr .bd-sub[open] > summary { padding: 12px 0; }
+.cr .mbar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: var(--sunk); gap: 2px; margin: 2px 0 4px; }
+.cr .mbar i { display: block; height: 100%; }
+.cr .mk { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; vertical-align: 0; }
+.cr .bd-l { display: flex; align-items: center; }
+.cr .m1 { background: var(--accent); } .cr .m2 { background: var(--ok); } .cr .m3 { background: var(--muted); }
 .cr .acc { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
 .cr .acc > summary { list-style: none; display: flex; align-items: center; gap: 12px; padding: 16px 18px; cursor: pointer; min-height: 56px; box-sizing: border-box; border-radius: var(--r); }
 .cr .acc > summary::-webkit-details-marker { display: none; }
@@ -669,7 +700,7 @@ const now = new Date();
 const HOY = now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
 const HOYD = now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");
 const MEDIOS = ["Transferencia","Efectivo","Otro"];
-const TABDEF = [["pagos","Pagos","Pagos"],["clientes","Clientes","Clientes"],["whatsapp","WhatsApp","WhatsApp"],["balance","Balance","Balance"],["rentabilidad","Rentabilidad","Rentab."],["gastos","Gastos","Gastos"]];
+const TABDEF = [["pagos","Pagos","Pagos"],["gastos","Gastos","Gastos"],["clientes","Clientes","Clientes"],["whatsapp","WhatsApp","WhatsApp"],["balance","Balance","Balance"],["rentabilidad","Rentabilidad","Rentab."]];
 const TABS = TABDEF.map(t=>t[0]);
 const DIAS = ["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
 const IC={
@@ -1310,15 +1341,13 @@ function renderPagos(){
     </div>
     <p class="hint">Si paga más de lo que vale el mes, el resto se aplica a los otros meses que debe, del más viejo al más nuevo. Si paga menos, queda como pago parcial.</p>`}
   </div>
-  <div class="card"><h2>Pagos de ${label(S.mes).toLowerCase()}</h2>
+  ${mobAcc("plista","Pagos de "+label(S.mes).toLowerCase(),lista.length?lista.length+(lista.length===1?" pago · ":" pagos · ")+$$(tot):"Sin pagos",`
     ${lista.length?`<div class="gl">${lista.map(filaPago).join("")}</div>`
      :`<div class="empty">Todavía no anotaste pagos con fecha de ${MESES[mNum(S.mes)-1]}. Los pagos que venían de las planillas están marcados mes por mes en Balance.</div>`}
-    <p class="hint">Acá se cuenta por el día en que te pagaron. En Balance y Rentabilidad se cuenta por el mes de servicio que corresponde.</p>
-  </div>
-  <div class="card"><h2>Trabajos extra de ${label(S.mes).toLowerCase()}</h2>
+    <p class="hint">Se cuenta por el día en que te pagaron, igual que en Balance y Rentabilidad.</p>`)}
+  ${mobAcc("pextra","Trabajos extra de "+label(S.mes).toLowerCase(),ex.lista.length?ex.lista.length+(ex.lista.length===1?" trabajo · ":" trabajos · ")+$$(ex.total):"Sin trabajos",`
     ${ex.lista.length?`<div class="gl">${ex.lista.sort((a,b)=>(b[1].fecha||"").localeCompare(a[1].fecha||"")).map(filaExtra).join("")}</div>`:`<div class="empty">No hay trabajos extra en ${MESES[mNum(S.mes)-1]}. Registralos con “Trabajo extra” arriba.</div>`}
-    ${(()=>{ const pend=[...S.extras.entries()].filter(([,x])=>xSaldo(x)>0); const t=pend.reduce((a,[,x])=>a+xSaldo(x),0); return pend.length?`<p class="hint">Saldo pendiente de trabajos extra, todos los meses: <b>${$$(t)}</b> (${pend.map(([,x])=>esc(x.nombre)).join(", ")}).</p>`:""; })()}
-  </div>`;
+    ${(()=>{ const pend=[...S.extras.entries()].filter(([,x])=>xSaldo(x)>0); const t=pend.reduce((a,[,x])=>a+xSaldo(x),0); return pend.length?`<p class="hint">Saldo pendiente de trabajos extra, todos los meses: <b>${$$(t)}</b> (${pend.map(([,x])=>esc(x.nombre)).join(", ")}).</p>`:""; })()}`)}`;
 }
 
 function stat(lbl,val,sub,cls){ return `<div class="stat ${cls||""}"><span class="lbl">${lbl}</span><span class="val ${cls&&cls.startsWith("v-")?cls.slice(2):""}">${val}</span>${sub?`<span class="sub">${sub}</span>`:""}</div>`; }
@@ -1354,23 +1383,46 @@ function renderCobranzas(){
   const entro=cj.v+extrasMes(S.mes).total, entroHoy=mov.filter(p=>p.f===HOYD).reduce((a,p)=>a+p.v,0)+exHoy;
   const esHoy=S.mes===HOY;
   const exB=extrasMes(S.mes), porMedio=md=>mov.filter(p=>p.medio===md).reduce((a,p)=>a+p.v,0);
-  // en compu: 3 filas de 3 (lo que entró · cómo se cobró · lo que falta)
-  h+=`<div class="stats s3">
-    ${stat("Entró en "+MESES[mNum(S.mes)-1], $$(entro), "Por fecha de pago"+(esHoy?" · hoy "+$$(entroHoy):""),"main")}
-    ${stat("Cuotas cobradas en "+MESES[mNum(S.mes)-1], $$(cj.v), mov.length+(mov.length===1?" pago":" pagos")+(cj.sinF?" · "+$$(cj.sinF)+" de planillas":""))}
-    ${stat("Trabajos extra",$$(exB.total),exB.n+(exB.n===1?" trabajo":" trabajos"))}
-    ${stat("Transferencia",$$(porMedio("Transferencia")))}${stat("Efectivo",$$(porMedio("Efectivo")))}${stat("Otro medio",$$(porMedio("Otro")),"Pagos anotados sin el medio")}
-    ${stat("Falta cobrar del mes", $$(r.falta), esHoy?"Se vuelve deuda cuando termina el mes":r.deben+(r.deben===1?" cliente no pagó":" clientes no pagaron"))}
-    ${stat("Deuda vencida", $$(deudaTot), conDeuda.length+(conDeuda.length===1?" cliente":" clientes"), deudaTot?"v-bad":"")}
-    ${stat("Clientes al día", pct(alDia,nAct)+"%", alDia+" de "+nAct, "v-ok")}
+  // 4 números principales, por prioridad. Cada uno se toca para ver su detalle.
+  const exPagos=[...S.extras.values()].flatMap(x=>(x.pagos||[]).filter(p=>(p.f||"").slice(0,7)===S.mes));
+  const medio=md=>porMedio(md)+exPagos.filter(p=>(p.medio||"Otro")===md).reduce((a,p)=>a+(p.v||0),0);
+  const MED=[["Transferencia",medio("Transferencia"),"m1"],["Efectivo",medio("Efectivo"),"m2"],["Otro o sin anotar",medio("Otro")+cj.sinF,"m3"]];
+  const zr={1:resumen(S.mes,1),2:resumen(S.mes,2)};
+  const B={"1":{n:0,v:0},"2":{n:0,v:0},"4":{n:0,v:0}}; conDeuda.forEach(x=>{ const k=bucket(x.d.meses.length); B[k].n++; B[k].v+=x.d.total; });
+  const LB={"1":"Debe 1 mes","2":"Debe 2 a 3 meses","4":"Debe 4 meses o más"};
+  if(!["entro","deuda","falta","aldia"].includes(S.bDet)) S.bDet=null;
+  const card=(k,lbl,val,sub,cls)=>`<button class="stat stat-btn ${cls||""}" data-bdet="${k}" aria-expanded="${S.bDet===k}"><span class="lbl">${lbl}</span><span class="val ${cls&&cls.startsWith("v-")?cls.slice(2):""}">${val}</span>${sub?`<span class="sub">${sub}</span>`:""}<span class="more">${S.bDet===k?"Ocultar":"Ver detalle"}<i aria-hidden="true"></i></span></button>`;
+  const fila=(t,v,sub,extra)=>`<div class="bd-row${extra?" "+extra:""}"><span class="bd-t">${t}${sub?`<small>${sub}</small>`:""}</span><b>${v}</b></div>`;
+  let det="";
+  if(S.bDet==="entro"){
+    const tot=MED.reduce((a,m)=>a+m[1],0)||1;
+    det=`<h3>De dónde vino</h3>${fila("Cuotas",$$(cj.v),mov.length+(mov.length===1?" pago":" pagos")+(cj.sinF?" · "+$$(cj.sinF)+" de planillas":""))}${fila("Trabajos extra",$$(exB.total),exB.n+(exB.n===1?" trabajo":" trabajos"))}
+      <details class="bd-sub"${S.bMed?" open":""} data-bmed="1"><summary><span>Dónde está la plata</span><span class="bd-hint">Por medio de pago</span><i aria-hidden="true"></i></summary>
+        <div class="mbar" role="img" aria-label="Plata por medio de pago">${MED.map(m=>m[1]?`<i class="${m[2]}" style="width:${m[1]/tot*100}%"></i>`:"").join("")}</div>
+        ${MED.map(m=>fila(`<span class="bd-l"><span class="mk ${m[2]}"></span>${m[0]}</span>`,$$(m[1]),m[2]==="m3"?(cj.sinF?"incluye "+$$(cj.sinF)+" de planillas sin fecha":"pagos anotados sin el medio"):pct(m[1],tot)+"%")).join("")}
+      </details>`;
+  } else if(S.bDet==="deuda"){
+    det=deudaTot?`<h3>Hace cuánto deben</h3><div class="aging" role="img" aria-label="Deuda por antigüedad">${["1","2","4"].map(k=>B[k].v?`<i class="ag${k}" style="width:${B[k].v/deudaTot*100}%"></i>`:"").join("")}</div>
+      <div class="aglegend">${["1","2","4"].map(k=>`<button data-aging="${k}" aria-pressed="${S.aging===k}"><span class="k"><i class="ag${k}"></i>${LB[k]}</span><b>${$$(B[k].v)}</b><span class="n">${B[k].n} ${B[k].n===1?"cliente":"clientes"} · ${pct(B[k].v,deudaTot)}%</span></button>`).join("")}</div>
+      <p class="hint">Tocá un grupo para ver esos clientes en la lista. Conviene llamar primero a los de 4 meses o más.</p>
+      ${bajasDeben.length?`<div class="notice warn"><span>${bajasDeben.length} ${bajasDeben.length===1?"cliente dado de baja todavía debe":"clientes dados de baja todavía deben"} <b>${$$(bajasDeben.reduce((a,x)=>a+x.d.total,0))}</b>.</span><button class="btn ghost" data-f="bajas">Ver bajas</button></div>`:""}`
+      :`<p class="hint">Nadie tiene deuda vencida.</p>`;
+  } else if(S.bDet==="falta"){
+    det=`<h3>Cuotas de ${MESES[mNum(S.mes)-1]} sin cobrar</h3>${fila("Zona 1",$$(zr[1].falta),zr[1].deben+(zr[1].deben===1?" cliente":" clientes"))}${fila("Zona 2",$$(zr[2].falta),zr[2].deben+(zr[2].deben===1?" cliente":" clientes"))}
+      <p class="hint">${esHoy?"El mes está en curso: lo que no se cobre hasta el último día pasa a deuda vencida.":"Esto ya pasó a la deuda vencida."}</p>`;
+  } else if(S.bDet==="aldia"){
+    det=`<h3>Clientes activos</h3>${fila("Al día",String(alDia),"sin deuda vencida")}${fila("Deben",String(nAct-alDia),"tienen meses vencidos")}${bajasDeben.length?fila("Dados de baja que deben",String(bajasDeben.length)):""}
+      <div class="btns"><button class="btn ghost" data-f="aldia">Ver los que están al día</button><button class="btn ghost" data-f="deben">Ver los que deben</button></div>`;
+  }
+  h+=`<div class="stats bstats">
+    ${card("entro","Entró en "+MESES[mNum(S.mes)-1], $$(entro), "Por fecha de pago"+(esHoy?" · hoy "+$$(entroHoy):""),"main")}
+    ${card("deuda","Deuda vencida", $$(deudaTot), conDeuda.length+(conDeuda.length===1?" cliente":" clientes"), deudaTot?"v-bad":"")}
+    ${card("falta","Falta cobrar del mes", $$(r.falta), r.deben+(r.deben===1?" cliente sin pagar":" clientes sin pagar"))}
+    ${card("aldia","Clientes al día", pct(alDia,nAct)+"%", alDia+" de "+nAct, "v-ok")}
   </div>`;
-  if(deudaTot>0){ const B={"1":{n:0,v:0},"2":{n:0,v:0},"4":{n:0,v:0}}; conDeuda.forEach(x=>{ const k=bucket(x.d.meses.length); B[k].n++; B[k].v+=x.d.total; });
-    const L={"1":"Debe 1 mes","2":"Debe 2 a 3 meses","4":"Debe 4 meses o más"};
-    h+=`<div class="card"><h2>Antigüedad de la deuda</h2>
-      <div class="aging" role="img" aria-label="Deuda por antigüedad">${["1","2","4"].map(k=>B[k].v?`<i class="ag${k}" style="width:${B[k].v/deudaTot*100}%" title="${L[k]}: ${$$(B[k].v)}"></i>`:"").join("")}</div>
-      <div class="aglegend">${["1","2","4"].map(k=>`<button data-aging="${k}" aria-pressed="${S.aging===k}"><span class="k"><i class="ag${k}"></i>${L[k]}</span><b>${$$(B[k].v)}</b><span class="n">${B[k].n} ${B[k].n===1?"cliente":"clientes"} · ${pct(B[k].v,deudaTot)}%</span></button>`).join("")}</div>
-      <p class="hint">${S.aging?"Tocá de nuevo para ver todos.":"Tocá un grupo para ver solo esos clientes. Conviene llamar primero a los de 4 meses o más."}</p></div>`; }
-  if(bajasDeben.length) h+=`<div class="notice warn"><span>${bajasDeben.length} ${bajasDeben.length===1?"cliente dado de baja todavía debe":"clientes dados de baja todavía deben"} <b>${$$(bajasDeben.reduce((a,x)=>a+x.d.total,0))}</b>. Si no corresponde, entrá a su ficha y marcá esos meses como “No corresponde”.</span></div>`;
+  if(det) h+=`<div class="card bdet" aria-live="polite">${det}</div>`;
+  const abierta=S.accOpen&&S.accOpen.has("blista");
+  h+=`<details class="acc" data-acc="blista"${abierta?" open":""}><summary><span class="acc-t">Lista de clientes</span><span class="acc-r">${nAct} activos · ${conDeuda.length} deben</span><span class="acc-i" aria-hidden="true"></span></summary><div class="acc-b">`;
   h+=`<div class="toolbar"><input class="search" id="q" type="search" placeholder="Buscar cliente" value="${esc(S.q)}" aria-label="Buscar cliente">
      <select class="zsel" id="zsel" aria-label="Zona"><option value="0">Todas las zonas</option><option value="1">Zona 1 · lun/mié/vie</option><option value="2">Zona 2 · mar/jue/sáb</option></select>
      <button class="btn" id="addCli">+ Cliente</button></div>
@@ -1381,7 +1433,7 @@ function renderCobranzas(){
      return `<button class="row wav${x.d.total>0?" owes":""}" data-cli="${esc(x.id)}">${av(x.c.nombre)}<span class="nm">${esc(x.c.nombre)}</span>
        <span class="meta">Zona ${x.c.zona} · ${p?$$(p)+"/mes":"sin servicio este mes"}${x.c.estado==="baja"?" · dado de baja":""}</span>
        <span class="right">${x.d.total>0?`<span class="pill s-D">Debe ${$$(x.d.total)}</span><span class="debt" style="color:var(--muted);font-weight:500">${x.d.meses.length} ${x.d.meses.length===1?"mes":"meses"} · desde ${shortM(x.d.meses[0])}</span>`:`<span class="pill s-P">Al día</span>`}</span></button>`;}).join("")
-     :`<div class="empty">${S.clientes.size?"Ningún cliente coincide con este filtro.":"Todavía no hay clientes cargados. Agregá el primero con “+ Cliente”."}</div>`)+`</div>`;
+     :`<div class="empty">${S.clientes.size?"Ningún cliente coincide con este filtro.":"Todavía no hay clientes cargados. Agregá el primero con “+ Cliente”."}</div>`)+`</div></div></details>`;
   el.innerHTML=h;
   $("#zsel").value=S.zona;
 }
@@ -1535,8 +1587,6 @@ function renderClientes(){
     lista+=`<div class="gitem crow wav">${av(c.nombre)}<div style="min-width:0"><div><b>${esc(c.nombre)}</b></div><div class="d">Zona ${c.zona} · ${precios}${c.tel?" · "+esc(fmtTel(c.tel)):""}</div><div class="ubi">${ubi}</div></div><span class="acts">${acts}</span></div>`;
   }
   el.innerHTML=`
-  <div class="stats">${stat("Clientes activos",String(act.length),"Zona 1: "+act.filter(([,c])=>c.zona==1).length+" · Zona 2: "+act.filter(([,c])=>c.zona==2).length,"main")}
-    ${stat("Dados de baja",String(bajas.length))}</div>
   ${S.cBajas?"":`<div class="card"><div class="day" style="align-items:center"><h2 style="font-size:1.15rem">Datos para completar</h2><span class="hint">Tocá uno para ver a quién le falta</span></div>
     <div class="meters">${[["tel","Teléfono"],["precio","Precio "+(KS.startsWith("TA")?"temporada alta":"temporada baja")],["ubi","Ubicación de la pileta"]].map(([k,t])=>{ const f=act.filter(([,c])=>falta(c,k)).length, ok=act.length-f;
       return `<button class="meter${f?"":" full"}" data-cfalta="${k}" aria-pressed="${fl===k}"><span class="mt"><b>${t}</b><span>${ok} de ${act.length}</span></span><span class="bar"><i style="width:${pct(ok,act.length)}%"></i></span><span class="sub">${f?(f===1?"Falta 1 cliente":"Faltan "+f+" clientes"):"Completo"}</span></button>`; }).join("")}</div>
@@ -1563,9 +1613,10 @@ function renderGastos(){
   const g=gastosMes(S.mes);
   const items=g.list.sort((a,b)=>(b.creado||0)-(a.creado||0));
   const zn=z=>z==="G"?"General":"Zona "+z;
+  const gStats=`<div class="stats">${stat("Gastos de "+MESES[mNum(S.mes)-1],$$(g.total),g.list.length+" gastos anotados","main")}
+    ${stat("Zona 1",$$(g.z[1]),"incluye su parte de generales")}${stat("Zona 2",$$(g.z[2]),"incluye su parte de generales")}</div>`;
   $("#tab-gastos").innerHTML=`
-  <div class="stats">${stat("Gastos de "+MESES[mNum(S.mes)-1],$$(g.total),g.list.length+" gastos anotados","main")}
-    ${stat("Zona 1",$$(g.z[1]),"incluye su parte de generales")}${stat("Zona 2",$$(g.z[2]),"incluye su parte de generales")}</div>
+  ${MOB.matches?"":gStats}
   <div class="card"><h2>Agregar gasto</h2>
     <div class="form">
       <div class="field"><label for="gZona">Zona</label><select id="gZona"><option value="1">Zona 1</option><option value="2">Zona 2</option><option value="G">General (se reparte)</option></select></div>
@@ -1576,11 +1627,11 @@ function renderGastos(){
     </div>
     <p class="hint">Los gastos generales (monotributo, celular, publicidad, contador) se reparten entre las zonas según cuántos clientes facturan cada una: este mes ${Math.round(g.w1*100)}% Zona 1 y ${100-Math.round(g.w1*100)}% Zona 2. Los gastos se anotan en el mes que estás mirando.</p>
   </div>
-  <div class="card"><h2>Gastos de ${label(S.mes).toLowerCase()}</h2>
+  ${MOB.matches?acc("gres","Resumen de "+MESES[mNum(S.mes)-1],$$(g.total)+" en total",gStats):""}
+  ${mobAcc("glista","Gastos de "+label(S.mes).toLowerCase(),items.length?items.length+(items.length===1?" gasto":" gastos"):"Sin gastos",`
     ${items.length?`<div class="gl">${items.map(x=>`<div class="gitem"><div><div>${esc(x.tipo)}${x.detalle?" · "+esc(x.detalle):""}</div><div class="d">${zn(x.zona)}</div></div><span class="m">${$$(x.monto)}</span>
       <button data-gdel="${esc(x._id)}" class="${S.gDel===x._id?"armed":""}">${S.gDel===x._id?"¿Borrar?":"Borrar"}</button></div>`).join("")}</div>`
-     :`<div class="empty">No hay gastos anotados en este mes. Sin gastos, la ganancia que muestra Rentabilidad es igual a lo cobrado.</div>`}
-  </div>`;
+     :`<div class="empty">No hay gastos anotados en este mes. Sin gastos, la ganancia que muestra Rentabilidad es igual a lo cobrado.</div>`}`)}`;
   $("#gZona").addEventListener("change",e=>{ if(e.target.value==="G") $("#gTipo").value="Monotributo"; });
 }
 
@@ -1612,11 +1663,19 @@ function renderBalance(){
   </div>`;
 }
 // secciones que se despliegan: quedan como el usuario las dejó aunque la página se redibuje
+// En el celular, lo que no es para completar queda en secciones que se despliegan; en la compu se ve abierto.
+const MOB = window.matchMedia("(max-width: 719px)");
+try{ MOB.addEventListener("change",()=>render()); }catch(e){}
+function mobAcc(k,titulo,resumen,cuerpo){
+  if(!MOB.matches) return `<div class="card"><h2>${titulo}</h2>${cuerpo}</div>`;
+  return acc(k,titulo,resumen,cuerpo);
+}
+function abrirLista(){ if(!S.accOpen) S.accOpen=new Set(); S.accOpen.add("blista"); setTimeout(()=>{ const d=document.querySelector('details[data-acc="blista"]'); if(d&&S.tab==="balance") d.scrollIntoView({behavior:"smooth",block:"start"}); },60); }
 function acc(k,titulo,resumen,cuerpo,tono){
   const open=S.accOpen&&S.accOpen.has(k);
   return `<details class="acc" data-acc="${k}"${open?" open":""}><summary><span class="acc-t">${titulo}</span><span class="acc-r${tono?" "+tono:""}">${esc(resumen)}</span><span class="acc-i" aria-hidden="true"></span></summary><div class="acc-b">${cuerpo}</div></details>`;
 }
-document.addEventListener("toggle",e=>{ const d=e.target; if(!(d instanceof HTMLElement)||!d.matches||!d.matches("details[data-acc]")) return; if(!S.accOpen) S.accOpen=new Set(); d.open?S.accOpen.add(d.dataset.acc):S.accOpen.delete(d.dataset.acc); },true);
+document.addEventListener("toggle",e=>{ const d=e.target; if(d&&d.dataset&&d.dataset.bmed){ S.bMed=d.open; return; } if(!(d instanceof HTMLElement)||!d.matches||!d.matches("details[data-acc]")) return; if(!S.accOpen) S.accOpen=new Set(); d.open?S.accOpen.add(d.dataset.acc):S.accOpen.delete(d.dataset.acc); },true);
 function chart(){
   const end=S.mes; let start=addM(end,-11); if(start<MES0) start=MES0;
   const ms=range(start,end); const data=ms.map(m=>{const r=resumen(m), e=extrasMes(m).total;return {m,cob:caja(m).v+e,fact:r.cob+r.falta+e};});
@@ -1690,9 +1749,10 @@ document.addEventListener("click",async ev=>{
   if(t.id==="waSend"){ const id=S.open, txt=$("#waRep").value.trim(); if(!txt){ toast("Escribí la respuesta"); return; } t.disabled=true; try{ await waCall("texto",{clienteId:id,texto:txt}); S.dirty.delete("waRep"); toast("Respuesta enviada"); if(S.open===id){ renderSheet(); } }catch(e){ t.disabled=false; toast("No se mandó: "+e.message); } return; }
   if(t.dataset.copytel){ const v=t.dataset.copytel; try{ await navigator.clipboard.writeText(v); toast("Teléfono copiado"); }catch(e){ toast("Teléfono: "+fmtTel(v)); } return; }
   if(t.dataset.cfalta){ S.cFalta = S.cFalta===t.dataset.cfalta ? null : t.dataset.cfalta; render(); return; }
-  if(t.dataset.f){ S.filtro=t.dataset.f; S.aging=null; render(); return; }
+  if(t.dataset.bdet){ S.bDet = S.bDet===t.dataset.bdet ? null : t.dataset.bdet; render(); return; }
+  if(t.dataset.f){ S.filtro=t.dataset.f; S.aging=null; abrirLista(); render(); return; }
   if(t.dataset.nav){ go(t.dataset.nav,{aging:t.dataset.aging||null, filtro:t.dataset.filtro||"todos", cFalta:t.dataset.falta||null, cBajas:t.dataset.falta?false:S.cBajas}); return; }
-  if(t.dataset.aging){ S.aging = S.aging===t.dataset.aging ? null : t.dataset.aging; if(S.aging) S.filtro="todos"; render(); return; }
+  if(t.dataset.aging){ S.aging = S.aging===t.dataset.aging ? null : t.dataset.aging; if(S.aging){ S.filtro="todos"; abrirLista(); } render(); return; }
   if(t.dataset.exp){ if(t.dataset.exp==="mov") exportMovimientos(S.mes); else exportClientes(); return; }
   if(t.dataset.go){ document.getElementById(t.dataset.go).scrollIntoView({behavior:"smooth"}); setTimeout(()=>$("#cAlias")&&$("#cAlias").focus(),300); return; }
   if(t.dataset.cli){ openCliente(t.dataset.cli); return; }
