@@ -1341,15 +1341,13 @@ function renderPagos(){
     </div>
     <p class="hint">Si paga más de lo que vale el mes, el resto se aplica a los otros meses que debe, del más viejo al más nuevo. Si paga menos, queda como pago parcial.</p>`}
   </div>
-  <div class="card"><h2>Pagos de ${label(S.mes).toLowerCase()}</h2>
+  ${mobAcc("plista","Pagos de "+label(S.mes).toLowerCase(),lista.length?lista.length+(lista.length===1?" pago · ":" pagos · ")+$$(tot):"Sin pagos",`
     ${lista.length?`<div class="gl">${lista.map(filaPago).join("")}</div>`
      :`<div class="empty">Todavía no anotaste pagos con fecha de ${MESES[mNum(S.mes)-1]}. Los pagos que venían de las planillas están marcados mes por mes en Balance.</div>`}
-    <p class="hint">Acá se cuenta por el día en que te pagaron. En Balance y Rentabilidad se cuenta por el mes de servicio que corresponde.</p>
-  </div>
-  <div class="card"><h2>Trabajos extra de ${label(S.mes).toLowerCase()}</h2>
+    <p class="hint">Se cuenta por el día en que te pagaron, igual que en Balance y Rentabilidad.</p>`)}
+  ${mobAcc("pextra","Trabajos extra de "+label(S.mes).toLowerCase(),ex.lista.length?ex.lista.length+(ex.lista.length===1?" trabajo · ":" trabajos · ")+$$(ex.total):"Sin trabajos",`
     ${ex.lista.length?`<div class="gl">${ex.lista.sort((a,b)=>(b[1].fecha||"").localeCompare(a[1].fecha||"")).map(filaExtra).join("")}</div>`:`<div class="empty">No hay trabajos extra en ${MESES[mNum(S.mes)-1]}. Registralos con “Trabajo extra” arriba.</div>`}
-    ${(()=>{ const pend=[...S.extras.entries()].filter(([,x])=>xSaldo(x)>0); const t=pend.reduce((a,[,x])=>a+xSaldo(x),0); return pend.length?`<p class="hint">Saldo pendiente de trabajos extra, todos los meses: <b>${$$(t)}</b> (${pend.map(([,x])=>esc(x.nombre)).join(", ")}).</p>`:""; })()}
-  </div>`;
+    ${(()=>{ const pend=[...S.extras.entries()].filter(([,x])=>xSaldo(x)>0); const t=pend.reduce((a,[,x])=>a+xSaldo(x),0); return pend.length?`<p class="hint">Saldo pendiente de trabajos extra, todos los meses: <b>${$$(t)}</b> (${pend.map(([,x])=>esc(x.nombre)).join(", ")}).</p>`:""; })()}`)}`;
 }
 
 function stat(lbl,val,sub,cls){ return `<div class="stat ${cls||""}"><span class="lbl">${lbl}</span><span class="val ${cls&&cls.startsWith("v-")?cls.slice(2):""}">${val}</span>${sub?`<span class="sub">${sub}</span>`:""}</div>`; }
@@ -1615,9 +1613,10 @@ function renderGastos(){
   const g=gastosMes(S.mes);
   const items=g.list.sort((a,b)=>(b.creado||0)-(a.creado||0));
   const zn=z=>z==="G"?"General":"Zona "+z;
+  const gStats=`<div class="stats">${stat("Gastos de "+MESES[mNum(S.mes)-1],$$(g.total),g.list.length+" gastos anotados","main")}
+    ${stat("Zona 1",$$(g.z[1]),"incluye su parte de generales")}${stat("Zona 2",$$(g.z[2]),"incluye su parte de generales")}</div>`;
   $("#tab-gastos").innerHTML=`
-  <div class="stats">${stat("Gastos de "+MESES[mNum(S.mes)-1],$$(g.total),g.list.length+" gastos anotados","main")}
-    ${stat("Zona 1",$$(g.z[1]),"incluye su parte de generales")}${stat("Zona 2",$$(g.z[2]),"incluye su parte de generales")}</div>
+  ${MOB.matches?"":gStats}
   <div class="card"><h2>Agregar gasto</h2>
     <div class="form">
       <div class="field"><label for="gZona">Zona</label><select id="gZona"><option value="1">Zona 1</option><option value="2">Zona 2</option><option value="G">General (se reparte)</option></select></div>
@@ -1628,11 +1627,11 @@ function renderGastos(){
     </div>
     <p class="hint">Los gastos generales (monotributo, celular, publicidad, contador) se reparten entre las zonas según cuántos clientes facturan cada una: este mes ${Math.round(g.w1*100)}% Zona 1 y ${100-Math.round(g.w1*100)}% Zona 2. Los gastos se anotan en el mes que estás mirando.</p>
   </div>
-  <div class="card"><h2>Gastos de ${label(S.mes).toLowerCase()}</h2>
+  ${MOB.matches?acc("gres","Resumen de "+MESES[mNum(S.mes)-1],$$(g.total)+" en total",gStats):""}
+  ${mobAcc("glista","Gastos de "+label(S.mes).toLowerCase(),items.length?items.length+(items.length===1?" gasto":" gastos"):"Sin gastos",`
     ${items.length?`<div class="gl">${items.map(x=>`<div class="gitem"><div><div>${esc(x.tipo)}${x.detalle?" · "+esc(x.detalle):""}</div><div class="d">${zn(x.zona)}</div></div><span class="m">${$$(x.monto)}</span>
       <button data-gdel="${esc(x._id)}" class="${S.gDel===x._id?"armed":""}">${S.gDel===x._id?"¿Borrar?":"Borrar"}</button></div>`).join("")}</div>`
-     :`<div class="empty">No hay gastos anotados en este mes. Sin gastos, la ganancia que muestra Rentabilidad es igual a lo cobrado.</div>`}
-  </div>`;
+     :`<div class="empty">No hay gastos anotados en este mes. Sin gastos, la ganancia que muestra Rentabilidad es igual a lo cobrado.</div>`}`)}`;
   $("#gZona").addEventListener("change",e=>{ if(e.target.value==="G") $("#gTipo").value="Monotributo"; });
 }
 
@@ -1664,6 +1663,13 @@ function renderBalance(){
   </div>`;
 }
 // secciones que se despliegan: quedan como el usuario las dejó aunque la página se redibuje
+// En el celular, lo que no es para completar queda en secciones que se despliegan; en la compu se ve abierto.
+const MOB = window.matchMedia("(max-width: 719px)");
+try{ MOB.addEventListener("change",()=>render()); }catch(e){}
+function mobAcc(k,titulo,resumen,cuerpo){
+  if(!MOB.matches) return `<div class="card"><h2>${titulo}</h2>${cuerpo}</div>`;
+  return acc(k,titulo,resumen,cuerpo);
+}
 function abrirLista(){ if(!S.accOpen) S.accOpen=new Set(); S.accOpen.add("blista"); setTimeout(()=>{ const d=document.querySelector('details[data-acc="blista"]'); if(d&&S.tab==="balance") d.scrollIntoView({behavior:"smooth",block:"start"}); },60); }
 function acc(k,titulo,resumen,cuerpo,tono){
   const open=S.accOpen&&S.accOpen.has(k);
